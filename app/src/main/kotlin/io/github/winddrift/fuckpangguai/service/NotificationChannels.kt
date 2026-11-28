@@ -24,6 +24,7 @@ object NotificationChannels {
     const val NFC_TAP_NOTIFICATION_ID = 4102
 
     private const val NFC_TAP_TIMEOUT_MS = 10 * 60_000L
+    private const val TERMINAL_NOTIFICATION_KEEP_MS = 60_000L
 
     fun ensure(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -91,6 +92,25 @@ object NotificationChannels {
         }
     }
 
+    /** 前台服务通知不适用 setTimeoutAfter，结算终态用定时广播清理，仍处接水的通知不受影响。 */
+    fun scheduleSessionCancel(context: Context) {
+        runCatching {
+            val alarm = context.getSystemService(android.app.AlarmManager::class.java) ?: return
+            val pending = android.app.PendingIntent.getBroadcast(
+                context,
+                2,
+                android.content.Intent(context, WaterNotificationCleanupReceiver::class.java),
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                    android.app.PendingIntent.FLAG_IMMUTABLE,
+            )
+            alarm.set(
+                android.app.AlarmManager.ELAPSED_REALTIME,
+                android.os.SystemClock.elapsedRealtime() + TERMINAL_NOTIFICATION_KEEP_MS,
+                pending,
+            )
+        }
+    }
+
     private fun canPost(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -134,6 +154,8 @@ object NotificationChannels {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setShortCriticalText(NotificationTexts.sessionShortCritical(session))
+            .setRequestPromotedOngoing(true)
             .setOngoing(!terminal)
             .setOnlyAlertOnce(true)
             .setContentIntent(contentIntent)

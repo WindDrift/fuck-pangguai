@@ -150,6 +150,7 @@ class WaterSyncService : Service() {
                     terminal = true,
                     conversion = waterConversion,
                 )
+                NotificationChannels.scheduleSessionCancel(this@WaterSyncService)
             }
         }
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
@@ -615,6 +616,7 @@ class WaterSyncService : Service() {
                 terminal = true,
                 conversion = waterConversion,
             )
+            NotificationChannels.scheduleSessionCancel(this@WaterSyncService)
             ServiceCompat.stopForeground(this@WaterSyncService, ServiceCompat.STOP_FOREGROUND_DETACH)
             stopSelf()
         }

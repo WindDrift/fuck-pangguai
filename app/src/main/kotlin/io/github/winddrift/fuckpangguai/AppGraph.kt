@@ -231,6 +231,7 @@ class AppGraph(context: Context) {
         diagnostics.start { waterSessionStore.load()?.traceId }
         // 启动时读一次待对账记录：过期的会被存储层立即删除，TTL 因此是真实生效的。
         scope.launch { runCatching { pendingUnlockStore.load() } }
+        scope.launch { runCatching { nfcPendingStore.load() } }
     }
 
     val controller = AppController(
