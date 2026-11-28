@@ -15,6 +15,7 @@ camera = "1.6.2"
 zxing = "3.5.4"
 coil = "3.6.3"
 alipay = "15.8.35"
+libxposed = "102.0.0"
 junit = "4.13.2"
 
 [libraries]
@@ -45,6 +46,8 @@ zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" 
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 alipay-sdk = { group = "com.alipay.sdk", name = "alipaysdk-android", version.ref = "alipay" }
+libxposed-api = { group = "io.github.libxposed", name = "api", version.ref = "libxposed" }
+libxposed-service = { group = "io.github.libxposed", name = "service", version.ref = "libxposed" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 [plugins]

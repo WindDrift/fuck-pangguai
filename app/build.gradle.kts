@@ -135,6 +135,7 @@ android {
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+            merges += "META-INF/xposed/*"
         }
     }
 }
@@ -171,6 +172,8 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.alipay.sdk)
+    compileOnly(libs.libxposed.api)
+    implementation(libs.libxposed.service)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
