@@ -61,6 +61,8 @@ import io.github.winddrift.fuckpangguai.device.ResolvedDevice
 import io.github.winddrift.fuckpangguai.history.HistoryController
 import io.github.winddrift.fuckpangguai.history.HistoryRepository
 import io.github.winddrift.fuckpangguai.history.HistoryScreen
+import io.github.winddrift.fuckpangguai.nfc.NfcEntry
+import io.github.winddrift.fuckpangguai.nfc.NfcEntryController
 import io.github.winddrift.fuckpangguai.nfc.NfcPayload
 import io.github.winddrift.fuckpangguai.nfc.NfcReader
 import io.github.winddrift.fuckpangguai.nfc.NfcTagStore
@@ -71,6 +73,7 @@ import io.github.winddrift.fuckpangguai.points.PointsScreen
 import io.github.winddrift.fuckpangguai.scan.ScanController
 import io.github.winddrift.fuckpangguai.scan.ScanScreen
 import io.github.winddrift.fuckpangguai.scan.UpdateAvailableSheet
+import io.github.winddrift.fuckpangguai.service.NotificationChannels
 import io.github.winddrift.fuckpangguai.settings.SettingsScreen
 import io.github.winddrift.fuckpangguai.settings.TicketsScreen
 import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
@@ -126,6 +129,7 @@ fun PangguaiRoot(
     pointsController: PointsController,
     ticketRechargeController: TicketRechargeController,
     nfcTagStore: NfcTagStore,
+    nfcEntryController: NfcEntryController,
     updateController: UpdateController,
     onWarmUpLocation: () -> Unit = {},
 ) {
@@ -151,6 +155,7 @@ fun PangguaiRoot(
         .collectAsStateWithLifecycle(initialValue = false)
     val globalNfcEnabled by settingsStore.globalNfcEnabled
         .collectAsStateWithLifecycle(initialValue = false)
+    val nfcEntry by nfcEntryController.entry.collectAsStateWithLifecycle()
     var cameraSessionStarted by rememberSaveable { mutableStateOf(false) }
 
     var tab by rememberSaveable { mutableStateOf(MainTab.Scan) }
@@ -202,6 +207,10 @@ fun PangguaiRoot(
             cameraSuppressedForNfcJump = false
             showEndSessionDialog = false
             showTicketLeaveDialog = false
+        }
+        if (state == AppState.Login) {
+            nfcEntryController.clearPending()
+            NotificationChannels.cancelNfcPrompt(context)
         }
     }
 
@@ -443,6 +452,39 @@ fun PangguaiRoot(
 
     if (nfcListenerActive) {
         NfcReader(availability = nfcAvailability, onPayload = ::handleNfcPayload)
+    }
+
+    LaunchedEffect(nfcEntry, state) {
+        when (val current = nfcEntry) {
+            null -> Unit
+            NfcEntry.NeedsLogin -> {
+                nfcEntryController.clear()
+                snackbar.show("请先登录，再碰一下标签", isError = true)
+            }
+            else -> {
+                if (state != AppState.Ready) return@LaunchedEffect
+                val payload = when (current) {
+                    is NfcEntry.Direct -> current.payload
+                    NfcEntry.PendingFromNotification -> {
+                        NotificationChannels.cancelNfcPrompt(context)
+                        nfcEntryController.consumePending()
+                    }
+                    else -> null
+                }
+                nfcEntryController.clear()
+                if (payload == null) {
+                    snackbar.show("碰一下信息已过期，请重新碰一下标签", isError = true)
+                } else {
+                    diagnosticsController.diagnostics.event(
+                        level = DiagLevel.Info,
+                        flow = DiagFlow.Scan,
+                        name = "nfc_entry_consumed",
+                        fields = mapOf("kind" to current::class.simpleName.orEmpty()),
+                    )
+                    handleNfcPayload(payload)
+                }
+            }
+        }
     }
 
     val topBarKind = when {

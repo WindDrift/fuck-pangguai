@@ -17,6 +17,8 @@ import io.github.winddrift.fuckpangguai.water.DataStorePendingUnlockStore
 import io.github.winddrift.fuckpangguai.ticket.QiekjTicketRechargeRepository
 import io.github.winddrift.fuckpangguai.ticket.TicketRechargeController
 import io.github.winddrift.fuckpangguai.device.DeviceRepository
+import io.github.winddrift.fuckpangguai.nfc.NfcEntryController
+import io.github.winddrift.fuckpangguai.nfc.NfcPendingStore
 import io.github.winddrift.fuckpangguai.nfc.NfcTagStore
 import io.github.winddrift.fuckpangguai.points.AccountStorePointsSource
 import io.github.winddrift.fuckpangguai.points.DataStorePointsRunStore
@@ -159,6 +161,8 @@ class AppGraph(context: Context) {
 
     val waterRepository = WaterRepository(api)
     val nfcTagStore = NfcTagStore(appContext)
+    val nfcPendingStore = NfcPendingStore(appContext)
+    val nfcEntryController = NfcEntryController(nfcPendingStore)
     val settingsStore = AppSettingsStore(appContext)
     val updateController = UpdateController(
         scope = scope,

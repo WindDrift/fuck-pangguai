@@ -1,5 +1,6 @@
 package io.github.winddrift.fuckpangguai
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,8 +34,19 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleNfcEntryIntent(intent)
+    }
+
+    private fun handleNfcEntryIntent(intent: Intent?) {
+        (application as PangguaiApp).graph.nfcEntryController.handleIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleNfcEntryIntent(intent)
         enableEdgeToEdge()
         val graph = (application as PangguaiApp).graph
         setContent {
@@ -64,6 +76,7 @@ class MainActivity : ComponentActivity() {
                     pointsController = graph.pointsController,
                     ticketRechargeController = graph.ticketRechargeController,
                     nfcTagStore = graph.nfcTagStore,
+                    nfcEntryController = graph.nfcEntryController,
                     updateController = graph.updateController,
                     onWarmUpLocation = graph.locationProvider::warmUp,
                 )

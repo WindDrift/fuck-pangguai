@@ -20,6 +20,11 @@ object NotificationChannels {
     const val WATER_SESSION = "water_session"
     const val SESSION_NOTIFICATION_ID = 4101
 
+    const val NFC_TAP_PROMPT = "nfc_tap_prompt"
+    const val NFC_TAP_NOTIFICATION_ID = 4102
+
+    private const val NFC_TAP_TIMEOUT_MS = 10 * 60_000L
+
     fun ensure(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -30,7 +35,70 @@ object NotificationChannels {
         ).apply {
             description = "接水进度与结算状态"
         }
+        val prompt = NotificationChannel(
+            NFC_TAP_PROMPT,
+            "碰一下取水",
+            NotificationManager.IMPORTANCE_DEFAULT,
+        ).apply {
+            description = "碰一下饮水机标签后的待确认提醒"
+        }
         manager.createNotificationChannel(channel)
+        manager.createNotificationChannel(prompt)
+    }
+
+    fun buildNfcPrompt(context: Context): android.app.Notification {
+        val contentIntent = android.app.PendingIntent.getActivity(
+            context,
+            1,
+            android.content.Intent(context, io.github.winddrift.fuckpangguai.MainActivity::class.java)
+                .putExtra(
+                    io.github.winddrift.fuckpangguai.nfc.NfcEntryController.EXTRA_OPEN_PENDING,
+                    true,
+                )
+                .addFlags(
+                    android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                ),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(context, NFC_TAP_PROMPT)
+            .setSmallIcon(R.drawable.ic_water_drop)
+            .setContentTitle("碰一下待确认")
+            .setContentText("点按打开 App 确认取水")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("点按打开 App 确认取水"))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setRequestPromotedOngoing(true)
+            .setShortCriticalText("待确认")
+            .setContentIntent(contentIntent)
+            .setTimeoutAfter(NFC_TAP_TIMEOUT_MS)
+            .build()
+    }
+
+    fun notifyNfcPrompt(context: Context): Boolean {
+        if (!canPost(context)) return false
+        return runCatching {
+            NotificationManagerCompat.from(context)
+                .notify(NFC_TAP_NOTIFICATION_ID, buildNfcPrompt(context))
+            true
+        }.getOrDefault(false)
+    }
+
+    fun cancelNfcPrompt(context: Context) {
+        runCatching {
+            NotificationManagerCompat.from(context).cancel(NFC_TAP_NOTIFICATION_ID)
+        }
+    }
+
+    private fun canPost(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
+        return NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
     fun build(

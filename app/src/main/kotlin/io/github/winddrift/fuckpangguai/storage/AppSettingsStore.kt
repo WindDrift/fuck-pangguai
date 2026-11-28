@@ -6,7 +6,11 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.winddrift.fuckpangguai.BuildConfig
 import io.github.winddrift.fuckpangguai.confirm.UnlockAcceleration
+import io.github.winddrift.fuckpangguai.nfc.NfcModuleBridge
+import io.github.winddrift.fuckpangguai.nfc.NfcPendingStore
+import io.github.winddrift.fuckpangguai.nfc.NfcTakeoverMode
 import io.github.winddrift.fuckpangguai.points.PointsSettingsSource
+import io.github.winddrift.fuckpangguai.service.NotificationChannels
 import io.github.winddrift.fuckpangguai.storage.appDataStore
 import io.github.winddrift.fuckpangguai.water.WaterConversion
 import io.github.winddrift.fuckpangguai.water.WaterConversionValidation
@@ -79,6 +83,20 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
 
     suspend fun setGlobalNfcEnabled(enabled: Boolean) {
         context.appDataStore.edit { it[GLOBAL_NFC] = enabled }
+    }
+
+    val nfcTakeoverMode: Flow<NfcTakeoverMode> = context.appDataStore.data.map { preferences ->
+        NfcTakeoverMode.fromStored(preferences[NFC_TAKEOVER_MODE])
+    }
+
+    suspend fun getNfcTakeoverMode(): NfcTakeoverMode =
+        NfcTakeoverMode.fromStored(context.appDataStore.data.first()[NFC_TAKEOVER_MODE])
+
+    suspend fun setNfcTakeoverMode(mode: NfcTakeoverMode) {
+        context.appDataStore.edit { it[NFC_TAKEOVER_MODE] = mode.stored }
+        NfcModuleBridge.publishMode(mode)
+        NotificationChannels.cancelNfcPrompt(context)
+        NfcPendingStore(context).clear()
     }
 
     val themeSettings: Flow<ThemeSettings> = context.appDataStore.data.map { preferences ->
@@ -202,6 +220,7 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
         val SKIP_DEVICE_INFO = booleanPreferencesKey("skip_device_info")
         val AUTO_START_CAMERA = booleanPreferencesKey("auto_start_camera")
         val GLOBAL_NFC = booleanPreferencesKey("global_nfc_listen")
+        val NFC_TAKEOVER_MODE = stringPreferencesKey("nfc_takeover_mode")
         val DRY_RUN = booleanPreferencesKey("dry_run")
         val UNLOCK_ACCELERATION = stringPreferencesKey("unlock_acceleration")
         val THEME_MODE = stringPreferencesKey("theme_mode")
