@@ -110,6 +110,7 @@ NFC 标签管理已移至「设置 → 使用 → 管理 NFC 标签」，诊断�
 - 应用启动（版本/buildType）、前台/后台、登录/切换/退出、会话失效。
 - 扫码来源、解码耗时、设备解析、NFC 绑定、套餐缓存命中/刷新、定位结果。
 - 全局 NFC 监听：`global_nfc_redirect`（在非扫码页触发并跳转，记录来源 Tab 与是否来自二级页）、`global_nfc_ignored`（因取水、确认、账号验证或小票充值未保存而忽略，记录原因枚举）；不含标签 ID、标签内容或 URL。
+- 碰一下接管：`nfc_relay_direct` / `nfc_relay_notified` / `nfc_relay_notify_blocked` / `nfc_relay_needs_login` / `nfc_relay_session_active` / `nfc_relay_off` / `nfc_relay_ignored` / `nfc_relay_failed` 与 `nfc_entry_consumed`；只记模式与状态，`hasTagId` 为布尔值，不含标签 URL、标签 ID 或设备 SN。
 - 确认页 Ready/Blocked/Error、缓存来源、预绑定/补绑、unlock、msgSync 次数与同步来源、解锁加速档位、一键解锁、演练、放弃。
 - 解锁超时对账：`unlock_timeout_pending`（订单待核对）、`unlock_reconcile_adopt`（已接管）、`unlock_reconcile_adopt_deferred`（页面已离开，推迟接管）、`unlock_reconcile_give_up`（本轮放弃，记录保留）、`unlock_reconcile_blocked`（拦截重复解锁）、`unlock_reconcile_abandoned`（用户显式放弃）、`unlock_pending_expired`（对账循环中判定过期）。
 - 会话创建/恢复、每次 waterSync 摘要、出水确认、用户结束、设备结束、故障、结算决策、afterPayCreate、支付结果与终态。
@@ -162,6 +163,19 @@ NFC 标签管理已移至「设置 → 使用 → 管理 NFC 标签」，诊断�
 7. 记录订单号与状态变化，核对设备结算和支付结果。
 
 涉及 NFC 时，再确认标签解析结果与映射是否指向同一台设备。不同学校的标签格式可能不同，必要时重新绑定。
+
+## 碰一下接管排查
+
+1. 在 LSPosed 管理器中确认本模块已启用，scope 勾选系统 NFC 应用；修改 scope 或更新 APK 后重启 NFC 进程或手机。
+2. Hook 日志 tag 为 `PangguaiNfcHook`，重点看 `module_loaded`、`hook_installed`、`hook_unavailable`、`decide_failed` 与 `mode_read_failed`：
+
+   ```bash
+   adb logcat -s PangguaiNfcHook LSPosed
+   ```
+
+3. 若只有 `hook_unavailable`，说明系统 NFC 分发器与预期签名不一致，接管不会生效，此时标签仍按支付宝原生分发。
+4. 触发一次碰一下后，在诊断页事件里核对 `nfc_relay_*`；出现 `nfc_relay_notify_blocked` 时检查通知权限或系统通知开关，出现 `nfc_relay_ignored` 时确认中继 Activity 的 NDEF 分发是否被其它应用抢占。
+5. 模式与通知不生效时，确认设置不是“关闭”，并检查「实时活动」开关；待确认暂存 10 分钟过期，过期后需要重新碰标签。
 
 ## 安全提醒
 

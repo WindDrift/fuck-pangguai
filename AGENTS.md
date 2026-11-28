@@ -9,6 +9,7 @@
 - `minSdk 31`，`compileSdk` / `targetSdk 37`，JDK 21。
 - 网络使用 OkHttp + Retrofit，存储使用 DataStore 与 SQLite，扫码使用 CameraX + ZXing。
 - 除 `debug`/`release` 外还有由 `release` 派生的 `diagnostic` 构建类型：同包名、同 versionCode、正式签名，`versionNameSuffix=-diagnostic`，用于记录 Debug 级诊断日志并由 CI 与正式包一起发布。
+- 应用同时内置 LSPosed 模块（libxposed API 102，scope 仅 `com.android.nfc`）：模块元数据在 `app/src/main/resources/META-INF/xposed/`，R8 保留 `XposedModule` 入口类并改写 `java_init.list`；改动 Hook 后必须在真机重启 NFC 进程或手机验证，接管失效时要保持支付宝原生分发。
 
 公开文档不得包含接口地址、请求头、签名算法、官方反编译代码或真实凭据。
 
