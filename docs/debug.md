@@ -109,6 +109,7 @@ NFC 标签管理已移至「设置 → 使用 → 管理 NFC 标签」，诊断�
 
 - 应用启动（版本/buildType）、前台/后台、登录/切换/退出、会话失效。
 - 扫码来源、解码耗时、设备解析、NFC 绑定、套餐缓存命中/刷新、定位结果。
+- 全局 NFC 监听：`global_nfc_redirect`（在非扫码页触发并跳转，记录来源 Tab 与是否来自二级页）、`global_nfc_ignored`（因取水、确认、账号验证或小票充值未保存而忽略，记录原因枚举）；不含标签 ID、标签内容或 URL。
 - 确认页 Ready/Blocked/Error、缓存来源、预绑定/补绑、unlock、msgSync 次数与同步来源、解锁加速档位、一键解锁、演练、放弃。
 - 解锁超时对账：`unlock_timeout_pending`（订单待核对）、`unlock_reconcile_adopt`（已接管）、`unlock_reconcile_adopt_deferred`（页面已离开，推迟接管）、`unlock_reconcile_give_up`（本轮放弃，记录保留）、`unlock_reconcile_blocked`（拦截重复解锁）、`unlock_reconcile_abandoned`（用户显式放弃）、`unlock_pending_expired`（对账循环中判定过期）。
 - 会话创建/恢复、每次 waterSync 摘要、出水确认、用户结束、设备结束、故障、结算决策、afterPayCreate、支付结果与终态。
