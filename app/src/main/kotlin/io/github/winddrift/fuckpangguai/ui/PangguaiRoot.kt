@@ -52,12 +52,17 @@ import io.github.winddrift.fuckpangguai.confirm.ConfirmState
 import io.github.winddrift.fuckpangguai.confirm.LocationPhase
 import io.github.winddrift.fuckpangguai.debug.DebugScreen
 import io.github.winddrift.fuckpangguai.diagnostics.DiagnosticsController
+import io.github.winddrift.fuckpangguai.diagnostics.model.DiagFlow
+import io.github.winddrift.fuckpangguai.diagnostics.model.DiagLevel
 import io.github.winddrift.fuckpangguai.device.ResolvedDevice
 import io.github.winddrift.fuckpangguai.history.HistoryController
 import io.github.winddrift.fuckpangguai.history.HistoryRepository
 import io.github.winddrift.fuckpangguai.history.HistoryScreen
+import io.github.winddrift.fuckpangguai.nfc.NfcPayload
+import io.github.winddrift.fuckpangguai.nfc.NfcReader
 import io.github.winddrift.fuckpangguai.nfc.NfcTagStore
 import io.github.winddrift.fuckpangguai.nfc.NfcTagsScreen
+import io.github.winddrift.fuckpangguai.nfc.rememberNfcAvailability
 import io.github.winddrift.fuckpangguai.points.PointsController
 import io.github.winddrift.fuckpangguai.points.PointsScreen
 import io.github.winddrift.fuckpangguai.scan.ScanController
@@ -141,10 +146,14 @@ fun PangguaiRoot(
     // DataStore 首次读取是异步的；在拿到持久化值前按“不自动打开相机”处理，避免冷启动先拉起相机。
     val autoStartCamera by settingsStore.autoStartCamera
         .collectAsStateWithLifecycle(initialValue = false)
+    val globalNfcEnabled by settingsStore.globalNfcEnabled
+        .collectAsStateWithLifecycle(initialValue = false)
     var cameraSessionStarted by rememberSaveable { mutableStateOf(false) }
 
     var tab by rememberSaveable { mutableStateOf(MainTab.Scan) }
     var secondary by remember { mutableStateOf<SecondaryPage?>(null) }
+    var nfcJumpSource by remember { mutableStateOf<NfcJumpSource?>(null) }
+    var cameraSuppressedForNfcJump by remember { mutableStateOf(false) }
     var showEndSessionDialog by remember { mutableStateOf(false) }
     var showTicketLeaveDialog by remember { mutableStateOf(false) }
     var showUpdateSheet by remember { mutableStateOf(false) }
@@ -185,6 +194,8 @@ fun PangguaiRoot(
             confirmController?.abandon("登录态变化")
             secondary = null
             tab = MainTab.Scan
+            nfcJumpSource = null
+            cameraSuppressedForNfcJump = false
             showEndSessionDialog = false
             showTicketLeaveDialog = false
         }
@@ -211,6 +222,7 @@ fun PangguaiRoot(
         controller.accountChanged.collect {
             confirmController?.abandon("账号切换")
             scanController.reset()
+            nfcJumpSource = null
         }
     }
 
@@ -225,6 +237,7 @@ fun PangguaiRoot(
         if (secondary is SecondaryPage.Confirm && current is ConfirmState.Unlocked) {
             secondary = null
             tab = MainTab.Scan
+            nfcJumpSource = null
             waterSessionManager.start(current.session)
         }
     }
@@ -265,6 +278,19 @@ fun PangguaiRoot(
         }
     }
 
+    fun restoreNfcJumpSource() {
+        val source = nfcJumpSource ?: return
+        nfcJumpSource = null
+        scanController.reset()
+        tab = source.tab
+        secondary = source.secondary
+    }
+
+    fun selectTab(next: MainTab) {
+        nfcJumpSource = null
+        tab = next
+    }
+
     fun closeSecondary(force: Boolean = false) {
         when (val page = secondary) {
             is SecondaryPage.Tickets -> {
@@ -287,7 +313,11 @@ fun PangguaiRoot(
 
             is SecondaryPage.Confirm -> {
                 confirmController?.abandon("离开确认页")
-                secondary = null
+                if (nfcJumpSource != null) {
+                    restoreNfcJumpSource()
+                } else {
+                    secondary = null
+                }
             }
 
             is SecondaryPage.Debug -> {
@@ -301,11 +331,13 @@ fun PangguaiRoot(
     BackHandler(
         enabled = activeSession != null ||
             secondary != null ||
+            nfcJumpSource != null ||
             (state == AppState.Ready && tab != MainTab.Scan),
     ) {
         when {
             activeSession != null -> requestUsingExit()
             secondary != null -> closeSecondary()
+            nfcJumpSource != null -> restoreNfcJumpSource()
             tab != MainTab.Scan -> tab = MainTab.Scan
         }
     }
@@ -340,6 +372,9 @@ fun PangguaiRoot(
     }
 
     LaunchedEffect(destination) {
+        if (destination !is RootDestination.Scan) {
+            cameraSuppressedForNfcJump = false
+        }
         if (destination !is RootDestination.History) {
             historyScrollBehavior.state.heightOffset = 0f
             historyScrollBehavior.state.contentOffset = 0f
@@ -360,6 +395,50 @@ fun PangguaiRoot(
             nfcTagsScrollBehavior.state.heightOffset = 0f
             nfcTagsScrollBehavior.state.contentOffset = 0f
         }
+    }
+
+    val nfcAvailability = rememberNfcAvailability()
+    val nfcListenerActive = destination is RootDestination.Scan ||
+        (globalNfcEnabled && state == AppState.Ready)
+
+    fun handleNfcPayload(payload: NfcPayload) {
+        if (destination is RootDestination.Scan) {
+            scanController.onNfc(payload)
+            return
+        }
+        val reason = globalNfcIgnoreReason(
+            sessionActive = activeSession != null,
+            secondary = secondary,
+            ticketRequiresLeave = ticketRechargeState.requiresLeaveConfirmation,
+        )
+        if (reason != null) {
+            diagnosticsController.diagnostics.event(
+                level = DiagLevel.Debug,
+                flow = DiagFlow.Scan,
+                name = "global_nfc_ignored",
+                fields = mapOf("reason" to reason.name),
+            )
+            return
+        }
+        val source = NfcJumpSource(tab = tab, secondary = secondary)
+        nfcJumpSource = source
+        cameraSuppressedForNfcJump = true
+        secondary = null
+        tab = MainTab.Scan
+        scanController.onNfc(payload)
+        diagnosticsController.diagnostics.event(
+            level = DiagLevel.Debug,
+            flow = DiagFlow.Scan,
+            name = "global_nfc_redirect",
+            fields = mapOf(
+                "sourceTab" to source.tab.name,
+                "hasSecondary" to (source.secondary != null).toString(),
+            ),
+        )
+    }
+
+    if (nfcListenerActive) {
+        NfcReader(availability = nfcAvailability, onPayload = ::handleNfcPayload)
     }
 
     val topBarKind = when {
@@ -494,7 +573,7 @@ fun PangguaiRoot(
                                 MainNavigationBar(
                                     tab = tab,
                                     floating = false,
-                                    onTabSelected = { tab = it },
+                                    onTabSelected = ::selectTab,
                                 )
                             }
                         }
@@ -688,8 +767,8 @@ fun PangguaiRoot(
                             controller = scanController,
                             onDeviceReady = { secondary = SecondaryPage.Confirm(it) },
                             skipDeviceInfo = skipDeviceInfo,
-                            autoStartCamera = autoStartCamera,
-                            cameraSessionStarted = cameraSessionStarted,
+                            autoStartCamera = autoStartCamera && !cameraSuppressedForNfcJump,
+                            cameraSessionStarted = cameraSessionStarted && !cameraSuppressedForNfcJump,
                             onCameraStarted = { cameraSessionStarted = true },
                             account = activeAccount,
                             updateState = updateState,

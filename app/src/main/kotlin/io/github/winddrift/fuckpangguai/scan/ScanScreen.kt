@@ -64,7 +64,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.winddrift.fuckpangguai.account.StoredAccount
 import io.github.winddrift.fuckpangguai.device.ResolvedDevice
 import io.github.winddrift.fuckpangguai.nfc.NfcAvailability
-import io.github.winddrift.fuckpangguai.nfc.NfcReader
 import io.github.winddrift.fuckpangguai.nfc.openNfcSettings
 import io.github.winddrift.fuckpangguai.nfc.rememberNfcAvailability
 import io.github.winddrift.fuckpangguai.ui.animation.ColorSpringSpec
@@ -216,8 +215,6 @@ fun ScanScreen(
             }
         }
     }
-
-    NfcReader(availability = nfc, onPayload = controller::onNfc)
 
     fun submitManualInput() {
         val text = manualText.text.toString()
