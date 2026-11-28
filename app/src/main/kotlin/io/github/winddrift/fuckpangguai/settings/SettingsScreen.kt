@@ -83,6 +83,8 @@ fun SettingsScreen(
         .collectAsStateWithLifecycle(initialValue = false)
     val autoStartCamera by settingsStore.autoStartCamera
         .collectAsStateWithLifecycle(initialValue = true)
+    val globalNfc by settingsStore.globalNfcEnabled
+        .collectAsStateWithLifecycle(initialValue = false)
     val unlockAcceleration by settingsStore.unlockAcceleration
         .collectAsStateWithLifecycle(initialValue = UnlockAcceleration.Conservative)
     val waterConversion by settingsStore.waterConversion
@@ -345,6 +347,19 @@ fun SettingsScreen(
                     onClick = { showWaterConversion = true },
                 )
                 if (nfc != NfcAvailability.Unsupported) {
+                    PreferenceDivider()
+                    SwitchPreference(
+                        checked = globalNfc,
+                        onCheckedChange = { enabled ->
+                            scope.launch { settingsStore.setGlobalNfcEnabled(enabled) }
+                        },
+                        title = "全局 NFC 监听",
+                        summary = if (nfc == NfcAvailability.Disabled) {
+                            "系统 NFC 未开启；开启后 App 前台任意界面碰一碰标签即可识别"
+                        } else {
+                            "开启后无需先打开扫码页，App 前台任意界面碰一碰标签即可识别"
+                        },
+                    )
                     PreferenceDivider()
                     ArrowPreference(
                         title = "管理 NFC 标签",

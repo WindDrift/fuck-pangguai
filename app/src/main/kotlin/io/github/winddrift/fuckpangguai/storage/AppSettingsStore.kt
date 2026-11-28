@@ -73,6 +73,14 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
         context.appDataStore.edit { it[AUTO_START_CAMERA] = enabled }
     }
 
+    val globalNfcEnabled: Flow<Boolean> = context.appDataStore.data.map { preferences ->
+        preferences[GLOBAL_NFC] ?: false
+    }
+
+    suspend fun setGlobalNfcEnabled(enabled: Boolean) {
+        context.appDataStore.edit { it[GLOBAL_NFC] = enabled }
+    }
+
     val themeSettings: Flow<ThemeSettings> = context.appDataStore.data.map { preferences ->
         ThemeSettings(
             mode = preferences[THEME_MODE]
@@ -193,6 +201,7 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
         val ONE_TAP = booleanPreferencesKey("one_tap_unlock")
         val SKIP_DEVICE_INFO = booleanPreferencesKey("skip_device_info")
         val AUTO_START_CAMERA = booleanPreferencesKey("auto_start_camera")
+        val GLOBAL_NFC = booleanPreferencesKey("global_nfc_listen")
         val DRY_RUN = booleanPreferencesKey("dry_run")
         val UNLOCK_ACCELERATION = stringPreferencesKey("unlock_acceleration")
         val THEME_MODE = stringPreferencesKey("theme_mode")
