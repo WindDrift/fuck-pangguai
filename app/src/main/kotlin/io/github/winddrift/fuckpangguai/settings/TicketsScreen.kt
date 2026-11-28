@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.winddrift.fuckpangguai.account.AssetController
 import io.github.winddrift.fuckpangguai.account.formatLogAmount
@@ -64,12 +65,14 @@ fun TicketsScreen(
     shopName: String,
     onSelectShop: (Ticket) -> Unit,
     onRecharge: (String, String) -> Unit,
+    bottomContentPadding: Dp = 0.dp,
 ) {
     if (shopId.isBlank()) {
         TicketShopList(
             assetController = assetController,
             onSelectShop = onSelectShop,
             onRecharge = onRecharge,
+            bottomContentPadding = bottomContentPadding,
         )
     } else {
         TicketLogList(
@@ -77,6 +80,7 @@ fun TicketsScreen(
             shopId = shopId,
             shopName = shopName,
             onRecharge = onRecharge,
+            bottomContentPadding = bottomContentPadding,
         )
     }
 }
@@ -86,6 +90,7 @@ private fun TicketShopList(
     assetController: AssetController,
     onSelectShop: (Ticket) -> Unit,
     onRecharge: (String, String) -> Unit,
+    bottomContentPadding: Dp,
 ) {
     val state by assetController.state.collectAsStateWithLifecycle()
     val colors = MiuixTheme.colorScheme
@@ -122,7 +127,12 @@ private fun TicketShopList(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = 12.dp,
+            end = 16.dp,
+            bottom = 12.dp + bottomContentPadding,
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.snapshot != null) {
@@ -417,6 +427,7 @@ private fun TicketLogList(
     shopId: String,
     shopName: String,
     onRecharge: (String, String) -> Unit,
+    bottomContentPadding: Dp,
 ) {
     val scope = rememberCoroutineScope()
     val colors = MiuixTheme.colorScheme
@@ -471,7 +482,12 @@ private fun TicketLogList(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            top = 12.dp,
+            end = 16.dp,
+            bottom = 12.dp + bottomContentPadding,
+        ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

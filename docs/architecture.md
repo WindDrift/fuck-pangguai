@@ -200,6 +200,7 @@ flowchart LR
 - Miuix 0.9.5-beta02 的 `OverlayBottomSheet`/`WindowBottomSheet` 的 `defaultWindowInsetsPadding` 只应用 `imePadding()`，不含导航栏；弹层内容必须自行 `navigationBarsPadding()`。这不是重复补丁，移除会导致内容压到小白条下。
 - 自定义 `BottomActionBar` 同样自行 `navigationBarsPadding()`，且背景绘制在 padding 之前，使背景延伸到小白条后方。
 - 扫码、登录、免责、关于页自管 insets，跳过 Scaffold 下发的 `innerPadding`，避免重复消费。
+- 接水记录、积分、设置页在悬浮底栏模式下，以及管理 NFC 标签、通用小票等无实体底栏的列表页，根内容区不应用底部 inset；该间距改为列表 `contentPadding`，让页面全高绘制到手势导航区后方，同时保证末项不被悬浮栏或小白条遮挡。普通实体底栏模式仍由根内容区统一避让。
 
 ## 相关文档
 

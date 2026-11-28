@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.winddrift.fuckpangguai.AppController
@@ -175,6 +178,7 @@ fun PangguaiRoot(
     val debugScrollBehavior = MiuixScrollBehavior()
     val nfcTagsScrollBehavior = MiuixScrollBehavior()
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
     var floatingNavHeightPx by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -601,7 +605,26 @@ fun PangguaiRoot(
                 destination == RootDestination.Login ||
                 destination == RootDestination.Disclaimer ||
                 destination == RootDestination.About
-            val contentPadding = if (selfManagedInsets) PaddingValues(0.dp) else innerPadding
+            val bottomInsetInPageContent = when (destination) {
+                RootDestination.NfcTags, is RootDestination.Tickets -> true
+                RootDestination.History, RootDestination.Points, RootDestination.Settings -> floatingNavVisible
+                else -> false
+            }
+            val contentPadding = when {
+                selfManagedInsets -> PaddingValues(0.dp)
+                bottomInsetInPageContent -> PaddingValues(
+                    start = innerPadding.calculateStartPadding(layoutDirection),
+                    top = innerPadding.calculateTopPadding(),
+                    end = innerPadding.calculateEndPadding(layoutDirection),
+                    bottom = 0.dp,
+                )
+                else -> innerPadding
+            }
+            val mainBottomContentPadding = if (floatingNavVisible) {
+                innerPadding.calculateBottomPadding() + floatingNavClearance
+            } else {
+                0.dp
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -655,6 +678,7 @@ fun PangguaiRoot(
                             onRecharge = { shopId, shopName ->
                                 secondary = SecondaryPage.TicketRecharge(shopId, shopName)
                             },
+                            bottomContentPadding = innerPadding.calculateBottomPadding(),
                         )
 
                         is RootDestination.TicketRecharge -> TicketRechargeScreen(
@@ -718,6 +742,7 @@ fun PangguaiRoot(
                                 tab = MainTab.Scan
                             },
                             scrollBehavior = nfcTagsScrollBehavior,
+                            bottomContentPadding = innerPadding.calculateBottomPadding(),
                         )
 
                         RootDestination.History -> HistoryScreen(
@@ -725,14 +750,14 @@ fun PangguaiRoot(
                             accountId = activeAccount?.localId,
                             waterConversion = waterConversion,
                             scrollBehavior = historyScrollBehavior,
-                            bottomContentPadding = floatingNavClearance,
+                            bottomContentPadding = mainBottomContentPadding,
                         )
 
                         RootDestination.Points -> PointsScreen(
                             controller = pointsController,
                             account = activeAccount,
                             scrollBehavior = pointsScrollBehavior,
-                            bottomContentPadding = floatingNavClearance,
+                            bottomContentPadding = mainBottomContentPadding,
                         )
 
                         RootDestination.Settings -> SettingsScreen(
@@ -760,7 +785,7 @@ fun PangguaiRoot(
                                 historyController.refresh(activeAccount?.localId)
                             },
                             scrollBehavior = settingsScrollBehavior,
-                            bottomContentPadding = floatingNavClearance,
+                            bottomContentPadding = mainBottomContentPadding,
                         )
 
                         RootDestination.Scan -> ScanScreen(
