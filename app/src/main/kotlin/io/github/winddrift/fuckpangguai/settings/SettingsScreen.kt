@@ -1,5 +1,10 @@
 package io.github.winddrift.fuckpangguai.settings
 
+import android.Manifest
+import android.app.NotificationManager
+import android.content.pm.PackageManager
+import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +24,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.winddrift.fuckpangguai.account.AssetController
 import io.github.winddrift.fuckpangguai.account.StoredAccount
@@ -26,6 +33,7 @@ import io.github.winddrift.fuckpangguai.confirm.UnlockAcceleration
 import io.github.winddrift.fuckpangguai.history.HistoryRepository
 import io.github.winddrift.fuckpangguai.history.toCsv
 import io.github.winddrift.fuckpangguai.nfc.NfcAvailability
+import io.github.winddrift.fuckpangguai.nfc.NfcTakeoverMode
 import io.github.winddrift.fuckpangguai.nfc.rememberNfcAvailability
 import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
 import io.github.winddrift.fuckpangguai.storage.AppThemeMode
@@ -85,6 +93,18 @@ fun SettingsScreen(
         .collectAsStateWithLifecycle(initialValue = true)
     val globalNfc by settingsStore.globalNfcEnabled
         .collectAsStateWithLifecycle(initialValue = false)
+    val takeoverMode by settingsStore.nfcTakeoverMode
+        .collectAsStateWithLifecycle(initialValue = NfcTakeoverMode.Notify)
+    var notificationGranted by remember { mutableStateOf(notificationAllowed(context)) }
+    var promotedEnabled by remember { mutableStateOf(promotedAvailable(context)) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted -> notificationGranted = granted }
+    LifecycleResumeEffect(Unit) {
+        notificationGranted = notificationAllowed(context)
+        promotedEnabled = promotedAvailable(context)
+        onPauseOrDispose { }
+    }
     val unlockAcceleration by settingsStore.unlockAcceleration
         .collectAsStateWithLifecycle(initialValue = UnlockAcceleration.Conservative)
     val waterConversion by settingsStore.waterConversion
@@ -222,6 +242,16 @@ fun SettingsScreen(
             } else {
                 showLogoutConfirm = true
             }
+        }
+    }
+
+    fun openPromotedSettings() {
+        val extra = Settings.EXTRA_APP_PACKAGE
+        runCatching {
+            context.startActivity(
+                android.content.Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(extra, context.packageName),
+            )
         }
     }
 
@@ -377,6 +407,37 @@ fun SettingsScreen(
                         },
                         onClick = onOpenNfcTags,
                     )
+                    PreferenceDivider()
+                    OverlayDropdownPreference(
+                        items = NfcTakeoverMode.entries.map { it.label },
+                        selectedIndex = takeoverMode.ordinal,
+                        title = "碰一下接管",
+                        summary = takeoverMode.description,
+                        onSelectedIndexChange = { index ->
+                            val mode = NfcTakeoverMode.entries[index]
+                            scope.launch { settingsStore.setNfcTakeoverMode(mode) }
+                            if (mode != NfcTakeoverMode.Off && !notificationGranted) {
+                                notificationPermissionLauncher.launch(
+                                    Manifest.permission.POST_NOTIFICATIONS,
+                                )
+                            }
+                        },
+                    )
+                    if (takeoverMode != NfcTakeoverMode.Off && !promotedEnabled) {
+                        PreferenceDivider()
+                        ArrowPreference(
+                            title = "实时活动未开启",
+                            summary = "开启后碰一下取水可显示在超级岛；点按前往系统设置",
+                            startAction = {
+                                Icon(
+                                    imageVector = MiuixIcons.Info,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 12.dp),
+                                )
+                            },
+                            onClick = { openPromotedSettings() },
+                        )
+                    }
                 }
                 PreferenceDivider()
                 SwitchPreference(
@@ -583,3 +644,19 @@ fun SettingsScreen(
 }
 
 private const val MAX_IMPORT_BYTES = 8 * 1024 * 1024
+
+private fun notificationAllowed(context: android.content.Context): Boolean {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
+    ) {
+        return false
+    }
+    return androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+}
+
+private fun promotedAvailable(context: android.content.Context): Boolean {
+    if (Build.VERSION.SDK_INT < 36) return true
+    val manager = context.getSystemService(NotificationManager::class.java) ?: return true
+    return manager.canPostPromotedNotifications()
+}
