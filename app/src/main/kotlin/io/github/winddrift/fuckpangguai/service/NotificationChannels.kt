@@ -77,6 +77,7 @@ object NotificationChannels {
             .build()
     }
 
+    @SuppressLint("MissingPermission")
     fun notifyNfcPrompt(context: Context): Boolean {
         if (!canPost(context)) return false
         return runCatching {
