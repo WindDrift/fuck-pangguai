@@ -20,4 +20,17 @@ object NotificationTexts {
                 ?: "取水中"
             else -> "接水中"
         }
+
+    /** 超级岛大岛主字，模板限制为 4 个汉字以内。 */
+    fun sessionHeadline(session: WaterSession?): String =
+        when (session?.phase) {
+            SessionPhase.SETTLING -> "结算中"
+            SessionPhase.PAID -> "已完成"
+            SessionPhase.FINISHED_NO_CHARGE -> "已结束"
+            SessionPhase.PAY_UNKNOWN -> "待核对"
+            SessionPhase.FAULT -> "设备异常"
+            SessionPhase.ENDING -> "结束中"
+            SessionPhase.USING -> "取水中"
+            else -> "接水中"
+        }
 }

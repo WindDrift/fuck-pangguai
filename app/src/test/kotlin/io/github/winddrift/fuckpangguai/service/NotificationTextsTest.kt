@@ -67,4 +67,12 @@ class NotificationTextsTest {
         )
         assertEquals("接水中", NotificationTexts.sessionShortCritical(null))
     }
+
+    @Test
+    fun `headline stays within four characters without amount`() {
+        assertEquals("取水中", NotificationTexts.sessionHeadline(session(SessionPhase.USING, amount = "12.5")))
+        assertEquals("已完成", NotificationTexts.sessionHeadline(session(SessionPhase.PAID)))
+        assertEquals("设备异常", NotificationTexts.sessionHeadline(session(SessionPhase.FAULT)))
+        assertEquals("接水中", NotificationTexts.sessionHeadline(null))
+    }
 }

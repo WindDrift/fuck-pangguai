@@ -63,7 +63,7 @@ object NotificationChannels {
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or
                 android.app.PendingIntent.FLAG_IMMUTABLE,
         )
-        return NotificationCompat.Builder(context, NFC_TAP_PROMPT)
+        val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
             .setSmallIcon(R.drawable.ic_water_drop)
             .setContentTitle("碰一下待确认")
             .setContentText("点按打开 App 确认取水")
@@ -74,7 +74,22 @@ object NotificationChannels {
             .setShortCriticalText("待确认")
             .setContentIntent(contentIntent)
             .setTimeoutAfter(NFC_TAP_TIMEOUT_MS)
-            .build()
+        XiaomiFocus.attach(
+            context,
+            builder,
+            XiaomiFocus.IslandContent(
+                headline = "待确认",
+                ticker = "待确认",
+                frontTitle = "碰一下",
+                infoTitle = "待确认",
+                infoContent = "点按确认取水",
+                baseTitle = "碰一下待确认",
+                baseContent = "点按打开 App 确认取水",
+                timeoutMinutes = 10,
+            ),
+            contentIntent,
+        )
+        return builder.build()
     }
 
     @SuppressLint("MissingPermission")
@@ -150,17 +165,34 @@ object NotificationChannels {
             android.content.Intent(context, io.github.winddrift.fuckpangguai.MainActivity::class.java),
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
         )
-        return NotificationCompat.Builder(context, WATER_SESSION)
+        val shortCritical = NotificationTexts.sessionShortCritical(session)
+        val builder = NotificationCompat.Builder(context, WATER_SESSION)
             .setSmallIcon(R.drawable.ic_water_drop)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setShortCriticalText(NotificationTexts.sessionShortCritical(session))
+            .setShortCriticalText(shortCritical)
             .setRequestPromotedOngoing(true)
             .setOngoing(!terminal)
             .setOnlyAlertOnce(true)
             .setContentIntent(contentIntent)
-            .build()
+        XiaomiFocus.attach(
+            context,
+            builder,
+            XiaomiFocus.IslandContent(
+                headline = NotificationTexts.sessionHeadline(session),
+                ticker = shortCritical,
+                frontTitle = "取水",
+                infoTitle = title,
+                infoContent = session?.deviceName?.takeIf { it.isNotBlank() } ?: "等待设备状态",
+                baseTitle = title,
+                baseContent = text,
+                timeoutMinutes = 60,
+                done = terminal,
+            ),
+            contentIntent,
+        )
+        return builder.build()
     }
 
     @SuppressLint("MissingPermission")
