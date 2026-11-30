@@ -8,7 +8,7 @@ enum class NfcTakeoverMode(
     Notify(
         stored = "notify",
         label = "仅通知",
-        description = "碰一下只弹通知/超级岛，点按通知再进入 App 确认取水",
+        description = "碰一下先发待确认通知，点按后进入 App；超级岛样式由系统决定",
     ),
     Direct(
         stored = "direct",

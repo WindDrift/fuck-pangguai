@@ -43,8 +43,11 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
         context.appDataStore.edit { it[ONE_TAP] = enabled }
     }
 
-    override suspend fun isDryRun(): Boolean =
-        context.appDataStore.data.first()[DRY_RUN] ?: BuildConfig.DEFAULT_DRY_RUN
+    val dryRun: Flow<Boolean> = context.appDataStore.data.map { preferences ->
+        preferences[DRY_RUN] ?: BuildConfig.DEFAULT_DRY_RUN
+    }
+
+    override suspend fun isDryRun(): Boolean = dryRun.first()
 
     suspend fun setDryRun(enabled: Boolean) {
         context.appDataStore.edit { it[DRY_RUN] = enabled }

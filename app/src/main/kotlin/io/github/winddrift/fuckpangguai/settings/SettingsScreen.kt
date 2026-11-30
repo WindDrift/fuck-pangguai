@@ -1,10 +1,5 @@
 package io.github.winddrift.fuckpangguai.settings
 
-import android.Manifest
-import android.app.NotificationManager
-import android.content.pm.PackageManager
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -24,8 +19,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.winddrift.fuckpangguai.account.AssetController
 import io.github.winddrift.fuckpangguai.account.StoredAccount
@@ -33,7 +26,6 @@ import io.github.winddrift.fuckpangguai.confirm.UnlockAcceleration
 import io.github.winddrift.fuckpangguai.history.HistoryRepository
 import io.github.winddrift.fuckpangguai.history.toCsv
 import io.github.winddrift.fuckpangguai.nfc.NfcAvailability
-import io.github.winddrift.fuckpangguai.nfc.NfcTakeoverMode
 import io.github.winddrift.fuckpangguai.nfc.rememberNfcAvailability
 import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
 import io.github.winddrift.fuckpangguai.storage.AppThemeMode
@@ -70,6 +62,7 @@ fun SettingsScreen(
     activeAccount: StoredAccount?,
     onOpenAbout: () -> Unit,
     onOpenNfcTags: () -> Unit,
+    onOpenRootEnhancements: () -> Unit,
     onOpenTickets: () -> Unit,
     onAddAccount: () -> Unit,
     onSwitchAccount: (String) -> Unit,
@@ -93,18 +86,6 @@ fun SettingsScreen(
         .collectAsStateWithLifecycle(initialValue = true)
     val globalNfc by settingsStore.globalNfcEnabled
         .collectAsStateWithLifecycle(initialValue = false)
-    val takeoverMode by settingsStore.nfcTakeoverMode
-        .collectAsStateWithLifecycle(initialValue = NfcTakeoverMode.Notify)
-    var notificationGranted by remember { mutableStateOf(notificationAllowed(context)) }
-    var promotedEnabled by remember { mutableStateOf(promotedAvailable(context)) }
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) { granted -> notificationGranted = granted }
-    LifecycleResumeEffect(Unit) {
-        notificationGranted = notificationAllowed(context)
-        promotedEnabled = promotedAvailable(context)
-        onPauseOrDispose { }
-    }
     val unlockAcceleration by settingsStore.unlockAcceleration
         .collectAsStateWithLifecycle(initialValue = UnlockAcceleration.Conservative)
     val waterConversion by settingsStore.waterConversion
@@ -118,7 +99,6 @@ fun SettingsScreen(
     }
 
     var oneTap by remember { mutableStateOf(false) }
-    var dryRun by remember { mutableStateOf(true) }
     var showClearConfirm by remember { mutableStateOf(false) }
     var showLogoutConfirm by remember { mutableStateOf(false) }
     var showLogoutOptions by remember { mutableStateOf(false) }
@@ -130,7 +110,6 @@ fun SettingsScreen(
 
     LaunchedEffect(Unit) {
         oneTap = settingsStore.isOneTapEnabled()
-        dryRun = settingsStore.isDryRun()
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -245,16 +224,6 @@ fun SettingsScreen(
         }
     }
 
-    fun openPromotedSettings() {
-        val extra = Settings.EXTRA_APP_PACKAGE
-        runCatching {
-            context.startActivity(
-                android.content.Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                    .putExtra(extra, context.packageName),
-            )
-        }
-    }
-
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -351,18 +320,6 @@ fun SettingsScreen(
                     summary = "识别成功后直接进入确认设备页，可配合一键解锁实现扫码即开",
                 )
                 PreferenceDivider()
-                OverlayDropdownPreference(
-                    items = UnlockAcceleration.entries.map { it.displayName },
-                    selectedIndex = unlockAcceleration.ordinal,
-                    title = "解锁加速",
-                    summary = unlockAcceleration.description,
-                    onSelectedIndexChange = { index ->
-                        scope.launch {
-                            settingsStore.setUnlockAcceleration(UnlockAcceleration.entries[index])
-                        }
-                    },
-                )
-                PreferenceDivider()
                 ArrowPreference(
                     title = "水量换算",
                     summary = waterConversion?.let(::formatConversionRule)
@@ -377,19 +334,6 @@ fun SettingsScreen(
                     onClick = { showWaterConversion = true },
                 )
                 if (nfc != NfcAvailability.Unsupported) {
-                    PreferenceDivider()
-                    SwitchPreference(
-                        checked = globalNfc,
-                        onCheckedChange = { enabled ->
-                            scope.launch { settingsStore.setGlobalNfcEnabled(enabled) }
-                        },
-                        title = "全局 NFC 监听",
-                        summary = if (nfc == NfcAvailability.Disabled) {
-                            "系统 NFC 未开启；开启后 App 前台任意界面碰一碰标签即可识别"
-                        } else {
-                            "开启后无需先打开扫码页，App 前台任意界面碰一碰标签即可识别"
-                        },
-                    )
                     PreferenceDivider()
                     ArrowPreference(
                         title = "管理 NFC 标签",
@@ -407,37 +351,6 @@ fun SettingsScreen(
                         },
                         onClick = onOpenNfcTags,
                     )
-                    PreferenceDivider()
-                    OverlayDropdownPreference(
-                        items = NfcTakeoverMode.entries.map { it.label },
-                        selectedIndex = takeoverMode.ordinal,
-                        title = "碰一下接管",
-                        summary = takeoverMode.description,
-                        onSelectedIndexChange = { index ->
-                            val mode = NfcTakeoverMode.entries[index]
-                            scope.launch { settingsStore.setNfcTakeoverMode(mode) }
-                            if (mode != NfcTakeoverMode.Off && !notificationGranted) {
-                                notificationPermissionLauncher.launch(
-                                    Manifest.permission.POST_NOTIFICATIONS,
-                                )
-                            }
-                        },
-                    )
-                    if (takeoverMode != NfcTakeoverMode.Off && !promotedEnabled) {
-                        PreferenceDivider()
-                        ArrowPreference(
-                            title = "实时活动未开启",
-                            summary = "开启后碰一下取水可显示在超级岛；点按前往系统设置",
-                            startAction = {
-                                Icon(
-                                    imageVector = MiuixIcons.Info,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(end = 12.dp),
-                                )
-                            },
-                            onClick = { openPromotedSettings() },
-                        )
-                    }
                 }
                 PreferenceDivider()
                 SwitchPreference(
@@ -448,16 +361,43 @@ fun SettingsScreen(
                     title = "不自动打开相机",
                     summary = "打开后进入扫码页先显示待机界面，不自动启动相机，可提升冷启动速度；推荐同时开启系统 NFC",
                 )
-                PreferenceDivider()
-                SwitchPreference(
-                    checked = dryRun,
-                    onCheckedChange = { checked ->
-                        dryRun = checked
-                        scope.launch { settingsStore.setDryRun(checked) }
+            }
+        }
+
+        item {
+            PreferenceGroup(title = "高级") {
+                OverlayDropdownPreference(
+                    items = UnlockAcceleration.entries.map { it.displayName },
+                    selectedIndex = unlockAcceleration.ordinal,
+                    title = "解锁加速",
+                    summary = unlockAcceleration.description,
+                    onSelectedIndexChange = { index ->
+                        scope.launch {
+                            settingsStore.setUnlockAcceleration(UnlockAcceleration.entries[index])
+                        }
                     },
-                    title = "演练模式",
-                    summary = "只展示请求，不真实调用 water/unlock",
                 )
+                if (nfc != NfcAvailability.Unsupported) {
+                    PreferenceDivider()
+                    SwitchPreference(
+                        checked = globalNfc,
+                        onCheckedChange = { enabled ->
+                            scope.launch { settingsStore.setGlobalNfcEnabled(enabled) }
+                        },
+                        title = "全局 NFC 监听",
+                        summary = if (nfc == NfcAvailability.Disabled) {
+                            "系统 NFC 未开启；开启后 App 前台任意界面碰一碰标签即可识别"
+                        } else {
+                            "开启后无需先打开扫码页，App 前台任意界面碰一碰标签即可识别"
+                        },
+                    )
+                    PreferenceDivider()
+                    ArrowPreference(
+                        title = "ROOT 增强",
+                        summary = "配置需要 root 和 LSPosed 的碰一下接管",
+                        onClick = onOpenRootEnhancements,
+                    )
+                }
             }
         }
 
@@ -644,19 +584,3 @@ fun SettingsScreen(
 }
 
 private const val MAX_IMPORT_BYTES = 8 * 1024 * 1024
-
-private fun notificationAllowed(context: android.content.Context): Boolean {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-        PackageManager.PERMISSION_GRANTED
-    ) {
-        return false
-    }
-    return androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
-}
-
-private fun promotedAvailable(context: android.content.Context): Boolean {
-    if (Build.VERSION.SDK_INT < 36) return true
-    val manager = context.getSystemService(NotificationManager::class.java) ?: return true
-    return manager.canPostPromotedNotifications()
-}

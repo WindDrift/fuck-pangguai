@@ -74,6 +74,7 @@ import io.github.winddrift.fuckpangguai.scan.ScanController
 import io.github.winddrift.fuckpangguai.scan.ScanScreen
 import io.github.winddrift.fuckpangguai.scan.UpdateAvailableSheet
 import io.github.winddrift.fuckpangguai.service.NotificationChannels
+import io.github.winddrift.fuckpangguai.settings.RootEnhancementsScreen
 import io.github.winddrift.fuckpangguai.settings.SettingsScreen
 import io.github.winddrift.fuckpangguai.settings.TicketsScreen
 import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
@@ -182,6 +183,7 @@ fun PangguaiRoot(
     val settingsScrollBehavior = MiuixScrollBehavior()
     val debugScrollBehavior = MiuixScrollBehavior()
     val nfcTagsScrollBehavior = MiuixScrollBehavior()
+    val rootEnhancementsScrollBehavior = MiuixScrollBehavior()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     var floatingNavHeightPx by remember { mutableIntStateOf(0) }
@@ -368,6 +370,7 @@ fun PangguaiRoot(
         )
         currentSecondary is SecondaryPage.About -> RootDestination.About
         currentSecondary is SecondaryPage.NfcTags -> RootDestination.NfcTags
+        currentSecondary is SecondaryPage.RootEnhancements -> RootDestination.RootEnhancements
         currentSecondary is SecondaryPage.Debug -> RootDestination.Debug
         currentSecondary is SecondaryPage.AccountAccess ->
             RootDestination.AccountAccess(currentSecondary.target)
@@ -407,6 +410,10 @@ fun PangguaiRoot(
         if (destination != RootDestination.NfcTags) {
             nfcTagsScrollBehavior.state.heightOffset = 0f
             nfcTagsScrollBehavior.state.contentOffset = 0f
+        }
+        if (destination != RootDestination.RootEnhancements) {
+            rootEnhancementsScrollBehavior.state.heightOffset = 0f
+            rootEnhancementsScrollBehavior.state.contentOffset = 0f
         }
     }
 
@@ -493,6 +500,7 @@ fun PangguaiRoot(
         currentSecondary is SecondaryPage.Confirm -> RootTopBar.Confirm
         currentSecondary is SecondaryPage.About -> RootTopBar.None
         currentSecondary is SecondaryPage.NfcTags -> RootTopBar.NfcTags
+        currentSecondary is SecondaryPage.RootEnhancements -> RootTopBar.RootEnhancements
         currentSecondary is SecondaryPage.Debug -> RootTopBar.Debug
         currentSecondary is SecondaryPage.AccountAccess -> RootTopBar.AccountAccess
         currentSecondary is SecondaryPage.Tickets -> RootTopBar.Tickets
@@ -560,6 +568,11 @@ fun PangguaiRoot(
                             "管理 NFC 标签",
                             onBack = { closeSecondary() },
                             scrollBehavior = nfcTagsScrollBehavior,
+                        )
+                        RootTopBar.RootEnhancements -> AppTopBar(
+                            "ROOT 增强",
+                            onBack = { closeSecondary() },
+                            scrollBehavior = rootEnhancementsScrollBehavior,
                         )
                         RootTopBar.AccountAccess -> AppTopBar(
                             accountAccessTitle,
@@ -648,7 +661,7 @@ fun PangguaiRoot(
                 destination == RootDestination.Disclaimer ||
                 destination == RootDestination.About
             val bottomInsetInPageContent = when (destination) {
-                RootDestination.NfcTags, is RootDestination.Tickets -> true
+                RootDestination.NfcTags, RootDestination.RootEnhancements, is RootDestination.Tickets -> true
                 RootDestination.History, RootDestination.Points, RootDestination.Settings -> floatingNavVisible
                 else -> false
             }
@@ -770,6 +783,7 @@ fun PangguaiRoot(
                         )
 
                         RootDestination.About -> AboutScreen(
+                            settingsStore = settingsStore,
                             updateState = updateState,
                             onCheckUpdate = updateController::checkManually,
                             onShowUpdate = { showUpdateSheet = true },
@@ -784,6 +798,12 @@ fun PangguaiRoot(
                                 tab = MainTab.Scan
                             },
                             scrollBehavior = nfcTagsScrollBehavior,
+                            bottomContentPadding = innerPadding.calculateBottomPadding(),
+                        )
+
+                        RootDestination.RootEnhancements -> RootEnhancementsScreen(
+                            settingsStore = settingsStore,
+                            scrollBehavior = rootEnhancementsScrollBehavior,
                             bottomContentPadding = innerPadding.calculateBottomPadding(),
                         )
 
@@ -810,6 +830,7 @@ fun PangguaiRoot(
                             activeAccount = activeAccount,
                             onOpenAbout = { secondary = SecondaryPage.About },
                             onOpenNfcTags = { secondary = SecondaryPage.NfcTags },
+                            onOpenRootEnhancements = { secondary = SecondaryPage.RootEnhancements },
                             onOpenTickets = { secondary = SecondaryPage.Tickets() },
                             onAddAccount = {
                                 controller.beginAddAccount()
@@ -901,6 +922,7 @@ private sealed interface RootDestination {
     }
     data object About : RootDestination
     data object NfcTags : RootDestination
+    data object RootEnhancements : RootDestination
     data object Debug : RootDestination
     data class AccountAccess(val target: AuthTarget) : RootDestination {
         override val contentKey: Any = "AccountAccess"
@@ -928,6 +950,7 @@ private sealed interface RootTopBar {
     data object Confirm : RootTopBar
     data object Debug : RootTopBar
     data object NfcTags : RootTopBar
+    data object RootEnhancements : RootTopBar
     data object AccountAccess : RootTopBar
     data object Tickets : RootTopBar
     data object TicketRecharge : RootTopBar
@@ -987,6 +1010,7 @@ private fun rootTransition(
         target is RootDestination.Debug ||
         target is RootDestination.About ||
         target is RootDestination.NfcTags ||
+        target is RootDestination.RootEnhancements ||
         target is RootDestination.AccountAccess ||
         target is RootDestination.Tickets ||
         target is RootDestination.TicketRecharge
@@ -998,6 +1022,7 @@ private fun rootTransition(
         initial is RootDestination.Debug ||
         initial is RootDestination.About ||
         initial is RootDestination.NfcTags ||
+        initial is RootDestination.RootEnhancements ||
         initial is RootDestination.AccountAccess ||
         initial is RootDestination.Tickets ||
         initial is RootDestination.TicketRecharge

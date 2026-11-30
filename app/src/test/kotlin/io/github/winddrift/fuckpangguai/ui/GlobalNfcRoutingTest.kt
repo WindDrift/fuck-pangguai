@@ -22,6 +22,7 @@ class GlobalNfcRoutingTest {
         )
         assertNull(globalNfcIgnoreReason(false, SecondaryPage.About, false))
         assertNull(globalNfcIgnoreReason(false, SecondaryPage.NfcTags, false))
+        assertNull(globalNfcIgnoreReason(false, SecondaryPage.RootEnhancements, false))
         assertNull(globalNfcIgnoreReason(false, SecondaryPage.Debug(), false))
         assertNull(globalNfcIgnoreReason(false, SecondaryPage.Tickets(), false))
         assertNull(

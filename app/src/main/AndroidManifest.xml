@@ -16,6 +16,7 @@
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
     <queries>
+        <provider android:authorities="miui.statusbar.notification.public" />
         <package android:name="com.qiekj.user" />
         <package android:name="com.eg.android.AlipayGphone" />
         <package android:name="com.eg.android.AlipayGphoneRC" />

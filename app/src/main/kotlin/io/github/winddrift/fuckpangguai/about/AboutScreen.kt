@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,9 +52,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.winddrift.fuckpangguai.BuildConfig
 import io.github.winddrift.fuckpangguai.R
 import io.github.winddrift.fuckpangguai.core.openExternalUrl
+import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import io.github.winddrift.fuckpangguai.ui.theme.CameraOverlayColors
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceDivider
@@ -61,6 +64,7 @@ import io.github.winddrift.fuckpangguai.ui.components.PreferenceGroup
 import io.github.winddrift.fuckpangguai.ui.components.copyTextToClipboard
 import io.github.winddrift.fuckpangguai.update.UpdateState
 import io.github.winddrift.fuckpangguai.update.userMessage
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -75,10 +79,12 @@ import top.yukonga.miuix.kmp.icon.extended.Lock
 import top.yukonga.miuix.kmp.icon.extended.Report
 import top.yukonga.miuix.kmp.icon.extended.Update
 import top.yukonga.miuix.kmp.preference.ArrowPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 fun AboutScreen(
+    settingsStore: AppSettingsStore,
     updateState: UpdateState,
     onCheckUpdate: () -> Unit,
     onShowUpdate: () -> Unit,
@@ -92,6 +98,8 @@ fun AboutScreen(
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val dryRun by settingsStore.dryRun.collectAsStateWithLifecycle(initialValue = null)
 
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -200,6 +208,20 @@ fun AboutScreen(
                             UpdateState.Checking -> ({})
                             else -> onCheckUpdate
                         },
+                    )
+                }
+            }
+
+            item(key = "tools") {
+                PreferenceGroup(title = "工具") {
+                    SwitchPreference(
+                        checked = dryRun == true,
+                        enabled = dryRun != null,
+                        onCheckedChange = { enabled ->
+                            scope.launch { settingsStore.setDryRun(enabled) }
+                        },
+                        title = "演练模式",
+                        summary = "开启后仅预览取水流程，不会实际解锁设备或出水",
                     )
                 }
             }

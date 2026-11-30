@@ -99,7 +99,7 @@ flowchart LR
 - 模块元数据位于 `META-INF/xposed`（`java_init.list`、`module.prop`、`scope.list`），scope 仅 `com.android.nfc`；主 Hook 在系统 NFC 进程内改写 AAR 目标包名，失败或本 App 不可解析时原样返回，保持支付宝原生行为。
 - 接管是否生效由三态设置决定（仅通知 / 直达设备页 / 关闭），设置值经 Remote Preferences 共享给 Hook 进程；键缺失默认接管，读取异常按关闭处理。
 - `NfcRelayActivity` 是无界面中继：解析 NDEF 中的首条 URI 与标签 ID，直达模式转交主界面，仅通知模式在登录态下暂存解析结果（10 分钟 TTL）并发出提示通知，随后立即结束。
-- 提示通知与取水进度通知都请求 promoted ongoing（AOSP 实时更新）；HyperOS 4 可直接显示在超级岛，短文本只包含阶段与用量，不含 SN、余额或设备信息。通知不可用时退回直接打开设备页。
+- 提示通知与取水进度通知都请求 promoted ongoing（AOSP 实时更新）；HyperOS 4 可直接显示在超级岛，短文本只包含阶段与用量，不含 SN、余额或设备信息。焦点通知协议可用时，`XiaomiFocus` 会附加官方 `param_v2` 模板与图片/动作；构造失败或未授权不影响普通通知，未获小米模板接入资格时系统仍按摘要态展示。通知不可用时退回直接打开设备页。
 - 待确认暂存在消费、模式切换、登出（登录态失效）与过期时清除；点按通知走与前台碰一碰相同的冲突规则（会话中/确认页/账号页忽略）。
 
 约束：需要 root + LSPosed 并在管理器里勾选本模块、scope 勾选系统 NFC；更新 APK 后需重启 NFC 进程或手机才会加载新 Hook。未启用模块时三态设置不生效，原生支付宝分发不受影响。
@@ -216,7 +216,7 @@ flowchart LR
 - Miuix 0.9.5-beta02 的 `OverlayBottomSheet`/`WindowBottomSheet` 的 `defaultWindowInsetsPadding` 只应用 `imePadding()`，不含导航栏；弹层内容必须自行 `navigationBarsPadding()`。这不是重复补丁，移除会导致内容压到小白条下。
 - 自定义 `BottomActionBar` 同样自行 `navigationBarsPadding()`，且背景绘制在 padding 之前，使背景延伸到小白条后方。
 - 扫码、登录、免责、关于页自管 insets，跳过 Scaffold 下发的 `innerPadding`，避免重复消费。
-- 接水记录、积分、设置页在悬浮底栏模式下，以及管理 NFC 标签、通用小票等无实体底栏的列表页，根内容区不应用底部 inset；该间距改为列表 `contentPadding`，让页面全高绘制到手势导航区后方，同时保证末项不被悬浮栏或小白条遮挡。普通实体底栏模式仍由根内容区统一避让。
+- 接水记录、积分、设置页在悬浮底栏模式下，以及 ROOT 增强、管理 NFC 标签、通用小票等无实体底栏的列表页，根内容区不应用底部 inset；该间距改为列表 `contentPadding`，让页面全高绘制到手势导航区后方，同时保证末项不被悬浮栏或小白条遮挡。普通实体底栏模式仍由根内容区统一避让。
 
 ## 相关文档
 
