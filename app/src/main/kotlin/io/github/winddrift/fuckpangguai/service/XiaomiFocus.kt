@@ -66,6 +66,7 @@ object XiaomiFocus {
         val progressLabel: String = "",
         val confirm: ConfirmButton? = null,
         val done: Boolean = false,
+        val autoExpand: Boolean = false,
     )
 
     @Volatile
@@ -146,8 +147,8 @@ object XiaomiFocus {
             put("business", "pangguai")
             put("updatable", true)
             put("reopen", "reopen")
-            put("islandFirstFloat", false)
-            put("enableFloat", false)
+            put("islandFirstFloat", content.autoExpand)
+            put("enableFloat", content.autoExpand)
             put("timeout", (content.timeoutSeconds + 59) / 60)
             if (content.ticker.isNotBlank()) {
                 put("ticker", content.ticker)

@@ -113,6 +113,17 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
         context.appDataStore.edit { it[NFC_DIRECT_UNLOCK] = enabled }
     }
 
+    val nfcAospFallback: Flow<Boolean> = context.appDataStore.data.map { preferences ->
+        preferences[NFC_AOSP_FALLBACK] ?: false
+    }
+
+    suspend fun isNfcAospFallbackEnabled(): Boolean =
+        context.appDataStore.data.first()[NFC_AOSP_FALLBACK] ?: false
+
+    suspend fun setNfcAospFallbackEnabled(enabled: Boolean) {
+        context.appDataStore.edit { it[NFC_AOSP_FALLBACK] = enabled }
+    }
+
     val themeSettings: Flow<ThemeSettings> = context.appDataStore.data.map { preferences ->
         ThemeSettings(
             mode = preferences[THEME_MODE]
@@ -236,6 +247,7 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
         val GLOBAL_NFC = booleanPreferencesKey("global_nfc_listen")
         val NFC_TAKEOVER_MODE = stringPreferencesKey("nfc_takeover_mode")
         val NFC_DIRECT_UNLOCK = booleanPreferencesKey("nfc_direct_unlock")
+        val NFC_AOSP_FALLBACK = booleanPreferencesKey("nfc_aosp_fallback")
         val DRY_RUN = booleanPreferencesKey("dry_run")
         val UNLOCK_ACCELERATION = stringPreferencesKey("unlock_acceleration")
         val THEME_MODE = stringPreferencesKey("theme_mode")

@@ -136,4 +136,15 @@ class XiaomiFocusTest {
         assertFalse(v2.containsKey("aodTitle"))
         assertTrue(v2.containsKey("param_island"))
     }
+
+    @Test
+    fun `auto expand drives first float and update float`() {
+        val collapsed = v2(prompt)
+        assertFalse(collapsed.getValue("islandFirstFloat").jsonPrimitive.boolean)
+        assertFalse(collapsed.getValue("enableFloat").jsonPrimitive.boolean)
+
+        val expanded = v2(prompt.copy(autoExpand = true))
+        assertTrue(expanded.getValue("islandFirstFloat").jsonPrimitive.boolean)
+        assertTrue(expanded.getValue("enableFloat").jsonPrimitive.boolean)
+    }
 }

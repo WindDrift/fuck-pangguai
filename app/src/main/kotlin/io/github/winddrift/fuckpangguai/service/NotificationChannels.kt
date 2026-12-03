@@ -11,7 +11,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.github.winddrift.fuckpangguai.R
+import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
 import io.github.winddrift.fuckpangguai.water.SessionPhase
+import kotlinx.coroutines.launch
 import io.github.winddrift.fuckpangguai.water.WaterConversion
 import io.github.winddrift.fuckpangguai.water.WaterSession
 import io.github.winddrift.fuckpangguai.water.formatAmountWithWater
@@ -25,6 +27,17 @@ object NotificationChannels {
 
     private const val NFC_TAP_TIMEOUT_MS = 10 * 60_000L
     private const val TERMINAL_NOTIFICATION_KEEP_MS = 60_000L
+
+    @Volatile
+    private var aospFallback = false
+
+    fun watchSettings(scope: kotlinx.coroutines.CoroutineScope, settingsStore: AppSettingsStore) {
+        scope.launch { settingsStore.nfcAospFallback.collect { aospFallback = it } }
+    }
+
+    /** ongoing+promoted 会被 HyperOS 路由到 AOSP 实时活动并压过官方模板；官方优先时两者都不设。 */
+    private fun officialPreferred(context: Context): Boolean =
+        XiaomiFocus.capability(context).canAttach && !aospFallback
 
     fun ensure(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -59,14 +72,15 @@ object NotificationChannels {
         } else {
             "需先在 App 内确认该设备"
         }
+        val official = officialPreferred(context)
         val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
             .setSmallIcon(R.drawable.ic_water_drop)
             .setContentTitle("碰一下待确认")
             .setContentText("$name · $text")
             .setStyle(NotificationCompat.BigTextStyle().bigText("$name · $text"))
-            .setOngoing(true)
+            .setOngoing(!official)
             .setOnlyAlertOnce(true)
-            .setRequestPromotedOngoing(true)
+            .setRequestPromotedOngoing(!official)
             .setShortCriticalText("待确认")
             .setContentIntent(contentIntent)
             .setTimeoutAfter(NFC_TAP_TIMEOUT_MS)
@@ -121,13 +135,14 @@ object NotificationChannels {
 
     fun buildUnlocking(context: Context): android.app.Notification {
         val contentIntent = openAppIntent(context)
+        val official = officialPreferred(context)
         val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
             .setSmallIcon(R.drawable.ic_water_drop)
             .setContentTitle("正在解锁")
             .setContentText("碰一下取水，无需打开 App")
-            .setOngoing(true)
+            .setOngoing(!official)
             .setOnlyAlertOnce(true)
-            .setRequestPromotedOngoing(true)
+            .setRequestPromotedOngoing(!official)
             .setShortCriticalText("解锁中")
             .setContentIntent(contentIntent)
         XiaomiFocus.attach(
@@ -144,6 +159,7 @@ object NotificationChannels {
                 progress = 5,
                 progressPoints = 3,
                 progressLabel = "解锁中",
+                autoExpand = true,
             ),
             contentIntent,
         )
@@ -189,13 +205,14 @@ object NotificationChannels {
     fun notifyDryRunStage(context: Context, progress: Int, label: String) {
         if (!canPost(context)) return
         val contentIntent = openAppIntent(context)
+        val official = officialPreferred(context)
         val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
             .setSmallIcon(R.drawable.ic_water_drop)
             .setContentTitle("演练模式")
             .setContentText("模拟进度，未真实解锁")
-            .setOngoing(true)
+            .setOngoing(!official)
             .setOnlyAlertOnce(true)
-            .setRequestPromotedOngoing(true)
+            .setRequestPromotedOngoing(!official)
             .setShortCriticalText("演练中")
             .setContentIntent(contentIntent)
         XiaomiFocus.attach(
@@ -334,14 +351,15 @@ object NotificationChannels {
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
         )
         val shortCritical = NotificationTexts.sessionShortCritical(session)
+        val official = officialPreferred(context)
         val builder = NotificationCompat.Builder(context, WATER_SESSION)
             .setSmallIcon(R.drawable.ic_water_drop)
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setShortCriticalText(shortCritical)
-            .setRequestPromotedOngoing(true)
-            .setOngoing(!terminal)
+            .setRequestPromotedOngoing(!official)
+            .setOngoing(!terminal && !official)
             .setOnlyAlertOnce(true)
             .setContentIntent(contentIntent)
         XiaomiFocus.attach(
@@ -359,6 +377,7 @@ object NotificationChannels {
                 progressPoints = 3,
                 progressLabel = NotificationTexts.sessionProgressLabel(session, conversion),
                 done = terminal,
+                autoExpand = true,
             ),
             contentIntent,
         )
