@@ -75,4 +75,27 @@ class NotificationTextsTest {
         assertEquals("设备异常", NotificationTexts.sessionHeadline(session(SessionPhase.FAULT)))
         assertEquals("接水中", NotificationTexts.sessionHeadline(null))
     }
+
+    @Test
+    fun `stage progress jumps by phase and fault has no progress`() {
+        assertEquals(60, NotificationTexts.sessionProgress(session(SessionPhase.USING)))
+        assertEquals(70, NotificationTexts.sessionProgress(session(SessionPhase.ENDING)))
+        assertEquals(90, NotificationTexts.sessionProgress(session(SessionPhase.SETTLING)))
+        assertEquals(100, NotificationTexts.sessionProgress(session(SessionPhase.PAID)))
+        assertEquals(100, NotificationTexts.sessionProgress(session(SessionPhase.PAY_UNKNOWN)))
+        assertEquals(null, NotificationTexts.sessionProgress(session(SessionPhase.FAULT)))
+        assertEquals(null, NotificationTexts.sessionProgress(null))
+    }
+
+    @Test
+    fun `progress label carries usage text and terminal labels`() {
+        assertEquals(
+            "用量 12.5",
+            NotificationTexts.sessionProgressLabel(session(SessionPhase.USING, amount = "12.5")),
+        )
+        assertEquals("出水中", NotificationTexts.sessionProgressLabel(session(SessionPhase.USING)))
+        assertEquals("结算中", NotificationTexts.sessionProgressLabel(session(SessionPhase.SETTLING)))
+        assertEquals("已支付", NotificationTexts.sessionProgressLabel(session(SessionPhase.PAID)))
+        assertEquals("", NotificationTexts.sessionProgressLabel(session(SessionPhase.FAULT)))
+    }
 }
