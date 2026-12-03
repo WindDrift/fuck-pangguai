@@ -53,6 +53,7 @@ internal fun RootEnhancementsScreen(
     val snackbar = LocalSnackbar.current
     val mode by settingsStore.nfcTakeoverMode.collectAsStateWithLifecycle(initialValue = NfcTakeoverMode.Notify)
     val directUnlock by settingsStore.nfcDirectUnlock.collectAsStateWithLifecycle(initialValue = false)
+    val aospFallback by settingsStore.nfcAospFallback.collectAsStateWithLifecycle(initialValue = false)
     var notificationsAllowed by remember { mutableStateOf(false) }
     var promotionAllowed by remember { mutableStateOf(true) }
     var focusCapability by remember { mutableStateOf<XiaomiFocus.Capability?>(null) }
@@ -125,6 +126,14 @@ internal fun RootEnhancementsScreen(
                     )
                 }
                 if (mode != NfcTakeoverMode.Off) {
+                    SwitchPreference(
+                        checked = aospFallback,
+                        onCheckedChange = { enabled ->
+                            scope.launch { settingsStore.setNfcAospFallbackEnabled(enabled) }
+                        },
+                        title = "回退 AOSP 实时活动",
+                        summary = "开启后进行中通知用 Android 实时活动样式；关闭则强制小米官方模板并随进度自动展开",
+                    )
                     if (!notificationsAllowed) {
                         PreferenceDivider()
                         ArrowPreference(
