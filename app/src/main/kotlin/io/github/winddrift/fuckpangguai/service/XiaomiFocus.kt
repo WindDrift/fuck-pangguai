@@ -20,35 +20,51 @@ import kotlinx.serialization.json.putJsonObject
  * 小米焦点通知/超级岛官方模板（param_v2）的探测与组装。
  *
  * 系统未允许时不附加参数；组装失败也不影响 AOSP 实时通知本身。
+ * 展开态按阶段选官方模板：待确认 OS3 模板16/OS2 模板12（带按钮），
+ * 进行中 OS3 模板22/OS2 模板6（带进度）；摘要态大岛模板5、小岛图标组合承载进度。
  */
 object XiaomiFocus {
     const val PARAM_KEY = "miui.focus.param"
     const val PICS_KEY = "miui.focus.pics"
     const val ACTIONS_KEY = "miui.focus.actions"
     const val PIC_PRIMARY = "miui.focus.pic_primary"
+    const val PIC_PRIMARY_DARK = "miui.focus.pic_primary_dark"
     const val ACTION_OPEN = "miui.focus.action_open"
+    const val ACTION_CONFIRM = "miui.focus.action_confirm"
 
     private const val FOCUS_PROTOCOL_KEY = "notification_focus_protocol"
     private const val FOCUS_PROVIDER = "content://miui.statusbar.notification.public"
     private const val CACHE_MS = 30_000L
+
+    private const val PROGRESS_COLOR = "#FF3482FF"
+    private const val PROGRESS_TRACK = "#333482FF"
 
     data class Capability(
         val island: Boolean,
         val protocol: Int,
         val focusAllowed: Boolean?,
     ) {
-        val canAttach: Boolean get() = island && protocol >= 3 && focusAllowed == true
+        val os3: Boolean get() = island && protocol >= 3
+        val canAttach: Boolean get() = protocol >= 2 && focusAllowed == true
     }
+
+    data class ConfirmButton(
+        val title: String,
+        val intent: PendingIntent,
+    )
 
     data class IslandContent(
         val headline: String,
         val ticker: String,
-        val frontTitle: String,
-        val infoTitle: String,
-        val infoContent: String,
+        val title: String,
+        val content: String,
         val baseTitle: String,
         val baseContent: String,
-        val timeoutMinutes: Int,
+        val timeoutSeconds: Int,
+        val progress: Int? = null,
+        val progressPoints: Int = 0,
+        val progressLabel: String = "",
+        val confirm: ConfirmButton? = null,
         val done: Boolean = false,
     )
 
@@ -74,9 +90,9 @@ object XiaomiFocus {
     }
 
     fun statusSummary(capability: Capability): String? = when {
-        !capability.island || capability.protocol < 3 -> null
+        capability.protocol < 2 -> null
         capability.focusAllowed == false -> "系统未允许本应用显示焦点通知；仍可使用普通通知"
-        capability.canAttach -> "焦点通知已允许；模板生效还取决于小米接入资格与系统展示策略"
+        capability.canAttach -> "焦点通知已允许；官方模板生效还取决于小米接入资格或白名单解除"
         else -> "系统未返回焦点通知状态；请在系统通知设置中查看"
     }
 
@@ -87,11 +103,19 @@ object XiaomiFocus {
         openIntent: PendingIntent,
     ) {
         runCatching {
-            if (!capability(context).canAttach) return
+            val capability = capability(context)
+            if (!capability.canAttach) return
             val icon = Icon.createWithResource(context, R.drawable.ic_water_drop)
+            val iconDark = Icon.createWithResource(context, R.drawable.ic_water_drop_dark)
             val extras = Bundle().apply {
-                putString(PARAM_KEY, buildParamJson(content))
-                putBundle(PICS_KEY, Bundle().apply { putParcelable(PIC_PRIMARY, icon) })
+                putString(PARAM_KEY, buildParamJson(content, os3 = capability.os3))
+                putBundle(
+                    PICS_KEY,
+                    Bundle().apply {
+                        putParcelable(PIC_PRIMARY, icon)
+                        putParcelable(PIC_PRIMARY_DARK, iconDark)
+                    },
+                )
                 putBundle(
                     ACTIONS_KEY,
                     Bundle().apply {
@@ -99,6 +123,12 @@ object XiaomiFocus {
                             ACTION_OPEN,
                             Notification.Action.Builder(icon, "打开", openIntent).build(),
                         )
+                        content.confirm?.let { confirm ->
+                            putParcelable(
+                                ACTION_CONFIRM,
+                                Notification.Action.Builder(icon, confirm.title, confirm.intent).build(),
+                            )
+                        }
                     },
                 )
             }
@@ -106,60 +136,142 @@ object XiaomiFocus {
         }
     }
 
-    internal fun buildParamJson(content: IslandContent): String = buildJsonObject {
+    internal fun buildParamJson(
+        content: IslandContent,
+        os3: Boolean = true,
+        hasConfirm: Boolean = content.confirm != null,
+    ): String = buildJsonObject {
         putJsonObject("param_v2") {
             put("protocol", 1)
             put("business", "pangguai")
             put("updatable", true)
+            put("reopen", "reopen")
             put("islandFirstFloat", false)
             put("enableFloat", false)
-            put("islandTimeout", content.timeoutMinutes)
+            put("timeout", (content.timeoutSeconds + 59) / 60)
             if (content.ticker.isNotBlank()) {
                 put("ticker", content.ticker)
                 put("aodTitle", content.ticker)
+                put("aodPic", PIC_PRIMARY)
             }
-            putJsonObject("param_island") {
-                put("islandProperty", 1)
-                put("islandTimeout", content.timeoutMinutes)
-                put("islandOrder", true)
-                putJsonObject("bigIslandArea") {
-                    putJsonObject("imageTextInfoLeft") {
-                        put("type", 1)
-                        putJsonObject("picInfo") {
+            if (os3) {
+                putJsonObject("param_island") {
+                    put("islandProperty", 1)
+                    put("islandTimeout", content.timeoutSeconds)
+                    put("islandOrder", true)
+                    putJsonObject("bigIslandArea") {
+                        putJsonObject("imageTextInfoLeft") {
                             put("type", 1)
-                            put("pic", PIC_PRIMARY)
+                            putJsonObject("picInfo") {
+                                put("type", 1)
+                                put("pic", PIC_PRIMARY)
+                            }
+                            putJsonObject("textInfo") {
+                                put("title", content.headline)
+                                put("showHighlightColor", false)
+                            }
                         }
-                        putJsonObject("textInfo") {
-                            put("title", content.headline)
-                            put("showHighlightColor", false)
-                            put("narrowFont", true)
+                        val progress = content.progress
+                        if (progress != null) {
+                            putJsonObject("progressTextInfo") {
+                                putJsonObject("textInfo") {
+                                    put("title", content.progressLabel.ifBlank { content.headline })
+                                    put("showHighlightColor", false)
+                                }
+                                putJsonObject("progressInfo") {
+                                    put("progress", progress.coerceIn(0, 100))
+                                    put("colorReach", PROGRESS_COLOR)
+                                    put("colorUnReach", PROGRESS_TRACK)
+                                }
+                            }
+                        } else {
+                            putJsonObject("textInfo") {
+                                put("title", content.content.ifBlank { content.headline })
+                                put("showHighlightColor", false)
+                            }
                         }
                     }
-                    putJsonObject("textInfo") {
-                        put("frontTitle", content.frontTitle)
-                        put("title", content.infoTitle)
-                        put("content", content.infoContent)
-                        put("showHighlightColor", false)
-                        put("narrowFont", false)
-                        put("showDivider", true)
+                    putJsonObject("smallIslandArea") {
+                        if (content.progress != null) {
+                            putJsonObject("combinePicInfo") {
+                                putJsonObject("picInfo") {
+                                    put("type", 1)
+                                    put("pic", PIC_PRIMARY)
+                                }
+                                putJsonObject("progressInfo") {
+                                    put("progress", content.progress.coerceIn(0, 100))
+                                    put("colorReach", PROGRESS_COLOR)
+                                    put("colorUnReach", PROGRESS_TRACK)
+                                    put("isCCW", false)
+                                }
+                            }
+                        } else {
+                            putJsonObject("picInfo") {
+                                put("type", 1)
+                                put("pic", PIC_PRIMARY)
+                            }
+                        }
                     }
                 }
-                putJsonObject("smallIslandArea") {
+                putJsonObject("iconTextInfo") {
+                    putJsonObject("animIconInfo") {
+                        put("type", 0)
+                        put("src", PIC_PRIMARY)
+                        put("srcDark", PIC_PRIMARY_DARK)
+                    }
+                    put("title", content.title)
+                    put("content", content.content)
+                }
+                if (content.progress != null) {
                     putJsonObject("picInfo") {
                         put("type", 1)
                         put("pic", PIC_PRIMARY)
                     }
+                    putJsonObject("multiProgressInfo") {
+                        put("title", content.progressLabel)
+                        put("progress", content.progress.coerceIn(0, 100))
+                        put("color", PROGRESS_COLOR)
+                        put("points", content.progressPoints.coerceIn(0, 4))
+                    }
+                }
+            } else {
+                put("tickerPic", PIC_PRIMARY)
+                put("tickerPicDark", PIC_PRIMARY_DARK)
+                if (hasConfirm) {
+                    putJsonObject("chatInfo") {
+                        put("picProfile", PIC_PRIMARY)
+                        put("title", content.title)
+                        put("content", content.content)
+                    }
+                } else {
+                    putJsonObject("baseInfo") {
+                        put("type", 2)
+                        put("title", content.title)
+                        put("content", content.content)
+                    }
+                    putJsonObject("picInfo") {
+                        put("type", 1)
+                        put("pic", PIC_PRIMARY)
+                    }
+                    if (content.progress != null) {
+                        putJsonObject("progressInfo") {
+                            put("progress", content.progress.coerceIn(0, 100))
+                            put("colorProgress", PROGRESS_COLOR)
+                            put("colorProgressEnd", PROGRESS_COLOR)
+                        }
+                    }
                 }
             }
-            putJsonObject("baseInfo") {
-                put("type", 2)
-                put("title", content.baseTitle)
-                put("content", content.baseContent)
-            }
             putJsonArray("actions") {
+                if (hasConfirm) {
+                    addJsonObject {
+                        put("action", ACTION_CONFIRM)
+                        put("type", 0)
+                    }
+                }
                 addJsonObject {
                     put("action", ACTION_OPEN)
-                    put("type", 1)
+                    put("type", 0)
                 }
             }
         }
