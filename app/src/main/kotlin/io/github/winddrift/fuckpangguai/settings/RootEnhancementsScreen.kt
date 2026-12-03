@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 @Composable
 internal fun RootEnhancementsScreen(
@@ -51,6 +52,7 @@ internal fun RootEnhancementsScreen(
     val scope = rememberCoroutineScope()
     val snackbar = LocalSnackbar.current
     val mode by settingsStore.nfcTakeoverMode.collectAsStateWithLifecycle(initialValue = NfcTakeoverMode.Notify)
+    val directUnlock by settingsStore.nfcDirectUnlock.collectAsStateWithLifecycle(initialValue = false)
     var notificationsAllowed by remember { mutableStateOf(false) }
     var promotionAllowed by remember { mutableStateOf(true) }
     var focusCapability by remember { mutableStateOf<XiaomiFocus.Capability?>(null) }
@@ -111,6 +113,17 @@ internal fun RootEnhancementsScreen(
                         }
                     },
                 )
+                if (mode == NfcTakeoverMode.Notify) {
+                    PreferenceDivider()
+                    SwitchPreference(
+                        checked = directUnlock,
+                        onCheckedChange = { enabled ->
+                            scope.launch { settingsStore.setNfcDirectUnlockEnabled(enabled) }
+                        },
+                        title = "碰一下直接开锁",
+                        summary = "已确认设备碰一下后不打开 App 直接解锁，进度在超级岛展示；未确认设备仍需在 App 内确认",
+                    )
+                }
                 if (mode != NfcTakeoverMode.Off) {
                     if (!notificationsAllowed) {
                         PreferenceDivider()

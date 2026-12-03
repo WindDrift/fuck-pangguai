@@ -92,7 +92,7 @@ object XiaomiFocus {
     fun statusSummary(capability: Capability): String? = when {
         capability.protocol < 2 -> null
         capability.focusAllowed == false -> "系统未允许本应用显示焦点通知；仍可使用普通通知"
-        capability.canAttach -> "焦点通知已允许；官方模板生效还取决于小米接入资格或白名单解除"
+        capability.canAttach -> "焦点通知已允许；官方模板若未生效，需小米接入资格或用 HyperCeiler 等模块解除白名单"
         else -> "系统未返回焦点通知状态；请在系统通知设置中查看"
     }
 
