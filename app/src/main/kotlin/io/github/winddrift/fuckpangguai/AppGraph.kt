@@ -253,6 +253,15 @@ class AppGraph(context: Context) {
 
     val locationProvider = LocationProvider(appContext)
 
+    val headlessUnlockController = io.github.winddrift.fuckpangguai.confirm.HeadlessUnlockController(
+        deviceRepository = deviceRepository,
+        tagStore = nfcTagStore,
+        configStore = deviceConfigStore,
+        confirmFactory = ::newConfirmController,
+        startSession = waterSessionManager::start,
+        diagnostics = diagnostics,
+    )
+
     fun newConfirmController(): ConfirmController = ConfirmController(
         scope = scope,
         deviceRepository = deviceRepository,
