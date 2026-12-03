@@ -107,6 +107,174 @@ object NotificationChannels {
         }
     }
 
+    /** 岛上「确认开锁」按钮：通知 action 启动前台服务有后台豁免，解锁全程保活。 */
+    fun confirmUnlockIntent(context: Context): android.app.PendingIntent =
+        android.app.PendingIntent.getForegroundService(
+            context,
+            3,
+            android.content.Intent(context, HeadlessUnlockService::class.java)
+                .setAction(HeadlessUnlockService.ACTION_CONFIRM),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+
+    fun buildUnlocking(context: Context): android.app.Notification {
+        val contentIntent = openAppIntent(context)
+        val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
+            .setSmallIcon(R.drawable.ic_water_drop)
+            .setContentTitle("正在解锁")
+            .setContentText("碰一下取水，无需打开 App")
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setRequestPromotedOngoing(true)
+            .setShortCriticalText("解锁中")
+            .setContentIntent(contentIntent)
+        XiaomiFocus.attach(
+            context,
+            builder,
+            XiaomiFocus.IslandContent(
+                headline = "解锁中",
+                ticker = "解锁中",
+                title = "正在解锁设备",
+                content = "碰一下取水，无需打开 App",
+                baseTitle = "正在解锁",
+                baseContent = "碰一下取水，无需打开 App",
+                timeoutSeconds = 120,
+                progress = 5,
+                progressPoints = 3,
+                progressLabel = "解锁中",
+            ),
+            contentIntent,
+        )
+        return builder.build()
+    }
+
+    @SuppressLint("MissingPermission")
+    fun notifyUnlockFailed(context: Context, message: String) {
+        if (!canPost(context)) return
+        val contentIntent = openAppIntent(context)
+        val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
+            .setSmallIcon(R.drawable.ic_water_drop)
+            .setContentTitle("解锁失败")
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setOngoing(false)
+            .setOnlyAlertOnce(true)
+            .setShortCriticalText("解锁失败")
+            .setContentIntent(contentIntent)
+            .setTimeoutAfter(TERMINAL_NOTIFICATION_KEEP_MS)
+        XiaomiFocus.attach(
+            context,
+            builder,
+            XiaomiFocus.IslandContent(
+                headline = "解锁失败",
+                ticker = "解锁失败",
+                title = "解锁失败",
+                content = message,
+                baseTitle = "解锁失败",
+                baseContent = message,
+                timeoutSeconds = 60,
+                done = true,
+            ),
+            contentIntent,
+        )
+        runCatching {
+            NotificationManagerCompat.from(context)
+                .notify(NFC_TAP_NOTIFICATION_ID, builder.build())
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun notifyDryRunStage(context: Context, progress: Int, label: String) {
+        if (!canPost(context)) return
+        val contentIntent = openAppIntent(context)
+        val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
+            .setSmallIcon(R.drawable.ic_water_drop)
+            .setContentTitle("演练模式")
+            .setContentText("模拟进度，未真实解锁")
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setRequestPromotedOngoing(true)
+            .setShortCriticalText("演练中")
+            .setContentIntent(contentIntent)
+        XiaomiFocus.attach(
+            context,
+            builder,
+            XiaomiFocus.IslandContent(
+                headline = "演练中",
+                ticker = "演练中",
+                title = "演练模式",
+                content = "模拟进度，未真实解锁",
+                baseTitle = "演练模式",
+                baseContent = "模拟进度，未真实解锁",
+                timeoutSeconds = 120,
+                progress = progress,
+                progressPoints = 3,
+                progressLabel = label,
+            ),
+            contentIntent,
+        )
+        runCatching {
+            NotificationManagerCompat.from(context)
+                .notify(NFC_TAP_NOTIFICATION_ID, builder.build())
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun notifyDryRunDone(context: Context, deviceName: String) {
+        if (!canPost(context)) return
+        val contentIntent = openAppIntent(context)
+        val text = "$deviceName 演练完成，未真实解锁与扣费"
+        val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
+            .setSmallIcon(R.drawable.ic_water_drop)
+            .setContentTitle("演练完成")
+            .setContentText(text)
+            .setOngoing(false)
+            .setOnlyAlertOnce(true)
+            .setShortCriticalText("演练完成")
+            .setContentIntent(contentIntent)
+            .setTimeoutAfter(TERMINAL_NOTIFICATION_KEEP_MS)
+        XiaomiFocus.attach(
+            context,
+            builder,
+            XiaomiFocus.IslandContent(
+                headline = "演练完成",
+                ticker = "演练完成",
+                title = "演练完成",
+                content = text,
+                baseTitle = "演练完成",
+                baseContent = text,
+                timeoutSeconds = 60,
+                progress = 100,
+                progressPoints = 3,
+                progressLabel = "演练完成",
+                done = true,
+            ),
+            contentIntent,
+        )
+        runCatching {
+            NotificationManagerCompat.from(context)
+                .notify(NFC_TAP_NOTIFICATION_ID, builder.build())
+        }
+    }
+
+    private fun openAppIntent(context: Context): android.app.PendingIntent =
+        android.app.PendingIntent.getActivity(
+            context,
+            1,
+            android.content.Intent(context, io.github.winddrift.fuckpangguai.MainActivity::class.java)
+                .putExtra(
+                    io.github.winddrift.fuckpangguai.nfc.NfcEntryController.EXTRA_OPEN_PENDING,
+                    true,
+                )
+                .addFlags(
+                    android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                ),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+
     /** 前台服务通知不适用 setTimeoutAfter，结算终态用定时广播清理，仍处接水的通知不受影响。 */
     fun scheduleSessionCancel(context: Context) {
         runCatching {
