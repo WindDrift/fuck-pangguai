@@ -47,27 +47,23 @@ object NotificationChannels {
         manager.createNotificationChannel(prompt)
     }
 
-    fun buildNfcPrompt(context: Context): android.app.Notification {
-        val contentIntent = android.app.PendingIntent.getActivity(
-            context,
-            1,
-            android.content.Intent(context, io.github.winddrift.fuckpangguai.MainActivity::class.java)
-                .putExtra(
-                    io.github.winddrift.fuckpangguai.nfc.NfcEntryController.EXTRA_OPEN_PENDING,
-                    true,
-                )
-                .addFlags(
-                    android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                        android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                ),
-            android.app.PendingIntent.FLAG_UPDATE_CURRENT or
-                android.app.PendingIntent.FLAG_IMMUTABLE,
-        )
+    fun buildNfcPrompt(
+        context: Context,
+        deviceName: String,
+        confirmButton: Boolean,
+    ): android.app.Notification {
+        val contentIntent = openAppIntent(context)
+        val name = deviceName.ifBlank { "饮水机" }
+        val text = if (confirmButton) {
+            "点按展开超级岛确认开锁"
+        } else {
+            "需先在 App 内确认该设备"
+        }
         val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
             .setSmallIcon(R.drawable.ic_water_drop)
             .setContentTitle("碰一下待确认")
-            .setContentText("点按打开 App 确认取水")
-            .setStyle(NotificationCompat.BigTextStyle().bigText("点按打开 App 确认取水"))
+            .setContentText("$name · $text")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$name · $text"))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setRequestPromotedOngoing(true)
@@ -80,11 +76,16 @@ object NotificationChannels {
             XiaomiFocus.IslandContent(
                 headline = "待确认",
                 ticker = "待确认",
-                title = "碰一下待确认",
-                content = "点按确认取水",
+                title = name,
+                content = text,
                 baseTitle = "碰一下待确认",
-                baseContent = "点按打开 App 确认取水",
+                baseContent = "$name · $text",
                 timeoutSeconds = 600,
+                confirm = if (confirmButton) {
+                    XiaomiFocus.ConfirmButton("确认开锁", confirmUnlockIntent(context))
+                } else {
+                    null
+                },
             ),
             contentIntent,
         )
@@ -92,11 +93,11 @@ object NotificationChannels {
     }
 
     @SuppressLint("MissingPermission")
-    fun notifyNfcPrompt(context: Context): Boolean {
+    fun notifyNfcPrompt(context: Context, deviceName: String, confirmButton: Boolean): Boolean {
         if (!canPost(context)) return false
         return runCatching {
             NotificationManagerCompat.from(context)
-                .notify(NFC_TAP_NOTIFICATION_ID, buildNfcPrompt(context))
+                .notify(NFC_TAP_NOTIFICATION_ID, buildNfcPrompt(context, deviceName, confirmButton))
             true
         }.getOrDefault(false)
     }

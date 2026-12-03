@@ -15,6 +15,7 @@ import io.github.winddrift.fuckpangguai.diagnostics.model.DiagLevel
 import io.github.winddrift.fuckpangguai.hook.NfcHookLogic
 import io.github.winddrift.fuckpangguai.service.NotificationChannels
 import io.github.winddrift.fuckpangguai.water.SessionPhase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -69,11 +70,42 @@ class NfcRelayActivity : ComponentActivity() {
                         "nfc_relay_session_active",
                         fields = mapOf("phase" to session.phase),
                     )
+                    return
+                }
+                if (graph.nfcPendingStore.load() != null) {
+                    graph.diagnostics.event(DiagLevel.Debug, DiagFlow.Scan, "nfc_relay_pending_active")
+                    return
+                }
+                val prepared = try {
+                    graph.headlessUnlockController.prepare(payload)
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (throwable: Throwable) {
+                    graph.diagnostics.event(
+                        DiagLevel.Warn,
+                        DiagFlow.Scan,
+                        "nfc_relay_prepare_failed",
+                        message = throwable.message.orEmpty(),
+                    )
+                    null
+                }
+                if (prepared == null) {
                     openDevicePage(graph, payload)
                     return
                 }
                 graph.nfcPendingStore.save(payload)
-                if (!NotificationChannels.notifyNfcPrompt(this)) {
+                val confirmed = prepared.confirmed != null
+                if (confirmed && graph.settingsStore.isNfcDirectUnlockEnabled()) {
+                    graph.diagnostics.event(DiagLevel.Info, DiagFlow.Scan, "nfc_relay_direct_unlock")
+                    startHeadlessUnlock(graph, payload)
+                    return
+                }
+                if (!NotificationChannels.notifyNfcPrompt(
+                        this,
+                        prepared.device.detail.name,
+                        confirmButton = confirmed,
+                    )
+                ) {
                     graph.diagnostics.event(
                         DiagLevel.Warn,
                         DiagFlow.Scan,
@@ -87,7 +119,10 @@ class NfcRelayActivity : ComponentActivity() {
                     DiagLevel.Info,
                     DiagFlow.Scan,
                     "nfc_relay_notified",
-                    fields = mapOf("hasTagId" to (payload.tagId != null).toString()),
+                    fields = mapOf(
+                        "hasTagId" to (payload.tagId != null).toString(),
+                        "confirmed" to confirmed.toString(),
+                    ),
                 )
             }
         }
@@ -100,6 +135,28 @@ class NfcRelayActivity : ComponentActivity() {
             directUid = payload.uid,
         )
         graph.diagnostics.event(DiagLevel.Info, DiagFlow.Scan, "nfc_relay_direct")
+    }
+
+    private suspend fun startHeadlessUnlock(graph: AppGraph, payload: NfcPayload) {
+        val started = runCatching {
+            androidx.core.content.ContextCompat.startForegroundService(
+                this,
+                Intent(this, io.github.winddrift.fuckpangguai.service.HeadlessUnlockService::class.java)
+                    .setAction(io.github.winddrift.fuckpangguai.service.HeadlessUnlockService.ACTION_CONFIRM)
+                    .putExtra(
+                        io.github.winddrift.fuckpangguai.service.HeadlessUnlockService.EXTRA_RAW_URL,
+                        payload.rawUrl,
+                    )
+                    .putExtra(
+                        io.github.winddrift.fuckpangguai.service.HeadlessUnlockService.EXTRA_UID,
+                        payload.uid,
+                    ),
+            )
+        }.isSuccess
+        if (!started) {
+            graph.nfcPendingStore.clear()
+            openDevicePage(graph, payload)
+        }
     }
 
     private fun openApp(

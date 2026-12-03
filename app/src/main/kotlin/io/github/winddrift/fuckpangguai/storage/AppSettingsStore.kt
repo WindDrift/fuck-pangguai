@@ -102,6 +102,17 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
         NfcPendingStore(context).clear()
     }
 
+    val nfcDirectUnlock: Flow<Boolean> = context.appDataStore.data.map { preferences ->
+        preferences[NFC_DIRECT_UNLOCK] ?: false
+    }
+
+    suspend fun isNfcDirectUnlockEnabled(): Boolean =
+        context.appDataStore.data.first()[NFC_DIRECT_UNLOCK] ?: false
+
+    suspend fun setNfcDirectUnlockEnabled(enabled: Boolean) {
+        context.appDataStore.edit { it[NFC_DIRECT_UNLOCK] = enabled }
+    }
+
     val themeSettings: Flow<ThemeSettings> = context.appDataStore.data.map { preferences ->
         ThemeSettings(
             mode = preferences[THEME_MODE]
@@ -224,6 +235,7 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
         val AUTO_START_CAMERA = booleanPreferencesKey("auto_start_camera")
         val GLOBAL_NFC = booleanPreferencesKey("global_nfc_listen")
         val NFC_TAKEOVER_MODE = stringPreferencesKey("nfc_takeover_mode")
+        val NFC_DIRECT_UNLOCK = booleanPreferencesKey("nfc_direct_unlock")
         val DRY_RUN = booleanPreferencesKey("dry_run")
         val UNLOCK_ACCELERATION = stringPreferencesKey("unlock_acceleration")
         val THEME_MODE = stringPreferencesKey("theme_mode")

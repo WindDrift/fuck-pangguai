@@ -99,4 +99,81 @@ class HeadlessUnlockTest {
     fun `ready location unlocks`() {
         assertEquals(GateDecision.Unlock, NfcUnlockGate.evaluate(ready(), confirmed))
     }
+
+    private class FakeDevices(private val device: ResolvedDevice) :
+        io.github.winddrift.fuckpangguai.scan.ScanDeviceSource {
+        var lastKey: String? = null
+        var lastValue: String? = null
+        override suspend fun resolve(key: String, value: String): ResolvedDevice {
+            lastKey = key
+            lastValue = value
+            return device
+        }
+        override suspend fun prefetchPlans(device: ResolvedDevice) = Unit
+    }
+
+    private class FakeTags(private val binding: io.github.winddrift.fuckpangguai.nfc.NfcTagBinding?) :
+        io.github.winddrift.fuckpangguai.nfc.NfcTagSource {
+        override suspend fun find(tagId: String) = binding
+        override suspend fun bind(binding: io.github.winddrift.fuckpangguai.nfc.NfcTagBinding) = Unit
+    }
+
+    private class FakeConfig(private val record: ConfirmedDevice?) :
+        io.github.winddrift.fuckpangguai.storage.DeviceConfigSource {
+        override suspend fun find(goodsId: String) = record?.takeIf { it.goodsId == goodsId }
+        override suspend fun save(device: ConfirmedDevice) = Unit
+    }
+
+    private fun controller(
+        devices: FakeDevices,
+        tags: FakeTags = FakeTags(null),
+        config: FakeConfig = FakeConfig(confirmed),
+    ) = HeadlessUnlockController(
+        deviceRepository = devices,
+        tagStore = tags,
+        configStore = config,
+        confirmFactory = { error("prepare 不应创建 ConfirmController") },
+        startSession = { error("prepare 不应启动会话") },
+    )
+
+    private val device = ResolvedDevice(
+        scan = ScanV2Bean(id = "g1"),
+        detail = GoodsDetail(goodsId = "g1", name = "饮水机"),
+        sourceKey = "SN",
+        sourceValue = "sn1",
+    )
+
+    @Test
+    fun `prepare resolves sn and looks up confirmed record`() = kotlinx.coroutines.test.runTest {
+        val devices = FakeDevices(device)
+        val prepared = controller(devices).prepare(payload(sn = "sn1"))
+        assertEquals("SN", devices.lastKey)
+        assertEquals("sn1", devices.lastValue)
+        assertEquals(confirmed, prepared?.confirmed)
+    }
+
+    @Test
+    fun `prepare resolves bound tag by sn`() = kotlinx.coroutines.test.runTest {
+        val devices = FakeDevices(device)
+        val binding = io.github.winddrift.fuckpangguai.nfc.NfcTagBinding(
+            tagId = "t1", sn = "sn9", deviceName = "饮水机", goodsId = "g1", updatedAt = 0L,
+        )
+        val prepared = controller(devices, tags = FakeTags(binding)).prepare(payload(tagId = "t1"))
+        assertEquals("SN", devices.lastKey)
+        assertEquals("sn9", devices.lastValue)
+        assertEquals(confirmed, prepared?.confirmed)
+    }
+
+    @Test
+    fun `prepare returns null for unbound tag or empty payload`() = kotlinx.coroutines.test.runTest {
+        assertNull(controller(FakeDevices(device)).prepare(payload(tagId = "t1")))
+        assertNull(controller(FakeDevices(device)).prepare(payload()))
+    }
+
+    @Test
+    fun `prepare keeps unconfirmed device with null record`() = kotlinx.coroutines.test.runTest {
+        val prepared = controller(FakeDevices(device), config = FakeConfig(null)).prepare(payload(sn = "sn1"))
+        assertEquals(device, prepared?.device)
+        assertNull(prepared?.confirmed)
+    }
 }

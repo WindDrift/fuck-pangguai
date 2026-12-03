@@ -64,19 +64,34 @@ class HeadlessUnlockController(
     private val diagnostics: DiagSink = NoopDiagSink,
 ) {
 
+    data class Prepared(
+        val device: ResolvedDevice,
+        val confirmed: ConfirmedDevice?,
+    )
+
+    /** 解析设备并查确认记录；标签未绑定或无设备信息时返回 null。 */
+    suspend fun prepare(payload: NfcPayload): Prepared? {
+        val device = resolveDevice(payload) ?: return null
+        return Prepared(device, configStore.find(device.scan.id))
+    }
+
     suspend fun run(payload: NfcPayload): HeadlessUnlockResult {
-        val device = try {
-            resolveDevice(payload)
+        val prepared = try {
+            prepare(payload)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (throwable: Throwable) {
             return HeadlessUnlockResult.Failed(throwable.userMessage())
         }
-        if (device == null) {
+        if (prepared == null) {
             return HeadlessUnlockResult.Fallback("标签需要先绑定设备")
         }
+        return runPrepared(prepared)
+    }
 
-        val confirmed = configStore.find(device.scan.id)
+    suspend fun runPrepared(prepared: Prepared): HeadlessUnlockResult {
+        val device = prepared.device
+        val confirmed = prepared.confirmed
         if (confirmed == null) {
             diagnostics.event(DiagLevel.Info, DiagFlow.Confirm, "headless_unconfirmed")
             return HeadlessUnlockResult.Fallback("设备未确认")

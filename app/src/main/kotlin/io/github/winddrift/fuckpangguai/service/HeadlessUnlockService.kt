@@ -68,6 +68,7 @@ class HeadlessUnlockService : Service() {
                         "headless_fallback",
                         message = result.reason,
                     )
+                    graph.nfcPendingStore.clear()
                     NotificationChannels.cancelNfcPrompt(this@HeadlessUnlockService)
                     ServiceCompat.stopForeground(this@HeadlessUnlockService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                     openApp(payload)
@@ -81,6 +82,7 @@ class HeadlessUnlockService : Service() {
                         "headless_failed",
                         message = result.message,
                     )
+                    graph.nfcPendingStore.clear()
                     ServiceCompat.stopForeground(this@HeadlessUnlockService, ServiceCompat.STOP_FOREGROUND_DETACH)
                     NotificationChannels.notifyUnlockFailed(this@HeadlessUnlockService, result.message)
                     stopSelf()
