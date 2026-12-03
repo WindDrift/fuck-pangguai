@@ -100,7 +100,7 @@ flowchart LR
 - 接管是否生效由三态设置决定（仅通知 / 直达设备页 / 关闭），设置值经 Remote Preferences 共享给 Hook 进程；键缺失默认接管，读取异常按关闭处理。
 - `NfcRelayActivity` 是无界面中继：解析 NDEF 中的首条 URI 与标签 ID，直达模式转交主界面；仅通知模式在登录态下先经 `HeadlessUnlockController.prepare` 解析设备并查 `confirmed_devices`，已确认且开启「碰一下直接开锁」时启动 `HeadlessUnlockService` 直接解锁，已确认未开启时发带「确认开锁」按钮的超级岛，未确认时发仅提示的超级岛；接水会话活跃或待确认未过期时重复碰一下全部忽略。暂存解析结果 10 分钟 TTL，随后立即结束。
 - `HeadlessUnlockController` 复用 `ConfirmController` 状态机做无头解锁：套餐与通道按确认记录自动选择，等定位就绪后触发解锁，成功即交接 `WaterSessionManager`；定位失败、缺权限、待核对回退打开 App，设备故障等失败在岛上展示终态。`HeadlessUnlockService` 是 dataSync 前台服务，承接岛上按钮（通知 action 启动前台服务有后台豁免），解锁全程保活，成功后由 `WaterSyncService` 接管通知。
-- 提示通知与取水进度通知都请求 promoted ongoing（AOSP 实时更新）；HyperOS 4 可直接显示在超级岛，短文本只包含阶段与用量，不含 SN、余额或设备信息。焦点通知协议可用时，`XiaomiFocus` 按阶段附加官方 `param_v2` 模板：待确认 OS3 模板16/OS2 模板12（按钮组件），进行中 OS3 模板22/OS2 模板6（进度组件），摘要态大岛模板5 与小岛图标组合承载阶段进度；进度按解锁→出水→结算三节点跳跃，水量只做文本。构造失败或未授权不影响普通通知；官方模板需小米接入资格，未获资格时可用 HyperCeiler 等模块解除白名单，否则系统按摘要态/普通通知展示。通知不可用时退回直接打开设备页。
+- 提示通知与取水进度通知都请求 promoted ongoing（AOSP 实时更新）；HyperOS 4 可直接显示在超级岛，短文本只包含阶段与用量，不含 SN、余额或设备信息。焦点通知协议可用时，`XiaomiFocus` 按阶段附加官方 `param_v2` 模板：待确认 OS3 模板16/OS2 模板12（按钮组件），进行中 OS3 模板22/OS2 模板6（进度组件），摘要态大岛模板5 与小岛图标组合承载阶段进度；进度按解锁→出水→结算三节点跳跃，水量只做文本。ongoing+promoted 会被 HyperOS 路由到 AOSP 实时活动并压过官方卡片，因此官方模板可用且未开启「回退 AOSP 实时活动」时通知不设 ongoing/promoted，并以 `enableFloat`/`islandFirstFloat` 随进度更新自动展开；开关开启或焦点不可用时保留 promoted ongoing 兜底。构造失败或未授权不影响普通通知；官方模板需小米接入资格，未获资格时可用 HyperCeiler 等模块解除白名单，否则系统按摘要态/普通通知展示。通知不可用时退回直接打开设备页。
 - 待确认暂存在消费、模式切换、登出（登录态失效）与过期时清除；点按通知走与前台碰一碰相同的冲突规则（会话中/确认页/账号页忽略）。
 
 约束：需要 root + LSPosed 并在管理器里勾选本模块、scope 勾选系统 NFC；更新 APK 后需重启 NFC 进程或手机才会加载新 Hook。未启用模块时三态设置不生效，原生支付宝分发不受影响。
