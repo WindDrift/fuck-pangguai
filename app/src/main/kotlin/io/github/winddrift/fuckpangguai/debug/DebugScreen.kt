@@ -72,6 +72,7 @@ import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceDivider
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceGroup
 import io.github.winddrift.fuckpangguai.ui.components.rememberSyncedTextFieldState
+import io.github.winddrift.fuckpangguai.ui.components.sheetBottomGap
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -1350,8 +1351,7 @@ private fun NumberSettingSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
+                .sheetBottomGap()
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

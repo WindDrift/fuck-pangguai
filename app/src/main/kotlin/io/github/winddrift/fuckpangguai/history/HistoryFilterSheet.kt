@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -44,6 +41,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import io.github.winddrift.fuckpangguai.ui.components.ChoiceChip
 import io.github.winddrift.fuckpangguai.ui.components.SectionCard
 import io.github.winddrift.fuckpangguai.ui.components.rememberSyncedTextFieldState
+import io.github.winddrift.fuckpangguai.ui.components.sheetBottomGap
 
 @Composable
 internal fun HistoryFilterSheet(
@@ -126,8 +124,7 @@ internal fun HistoryFilterSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding(),
+                .sheetBottomGap(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Row(

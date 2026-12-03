@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -74,6 +73,7 @@ import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import io.github.winddrift.fuckpangguai.ui.components.MinimumTouchTarget
 import io.github.winddrift.fuckpangguai.ui.components.ScanFrameOverlay
 import io.github.winddrift.fuckpangguai.ui.components.TorchIcon
+import io.github.winddrift.fuckpangguai.ui.components.sheetBottomGap
 import io.github.winddrift.fuckpangguai.ui.theme.CameraOverlayColors
 import io.github.winddrift.fuckpangguai.update.UpdateState
 import java.time.LocalTime
@@ -381,8 +381,7 @@ fun ScanScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .imePadding(),
+                    .sheetBottomGap(),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 TextField(
