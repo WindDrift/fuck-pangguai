@@ -30,6 +30,7 @@ import io.github.winddrift.fuckpangguai.nfc.rememberNfcAvailability
 import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
 import io.github.winddrift.fuckpangguai.storage.AppThemeMode
 import io.github.winddrift.fuckpangguai.storage.ThemeSettings
+import io.github.winddrift.fuckpangguai.ui.components.AppDropdownPreference
 import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
@@ -43,7 +44,6 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 @Composable
@@ -253,7 +253,7 @@ fun SettingsScreen(
 
         item {
             PreferenceGroup(title = "外观") {
-                OverlayDropdownPreference(
+                AppDropdownPreference(
                     items = listOf("跟随系统", "浅色", "深色"),
                     selectedIndex = themeSettings.mode.ordinal,
                     title = "主题",
@@ -272,7 +272,7 @@ fun SettingsScreen(
                     },
                 )
                 PreferenceDivider()
-                OverlayDropdownPreference(
+                AppDropdownPreference(
                     items = listOf("默认", "HyperOS 3", "HyperOS 4"),
                     selectedIndex = themeSettings.uiStyle.ordinal,
                     title = "UI 风格",
@@ -382,7 +382,7 @@ fun SettingsScreen(
 
         item {
             PreferenceGroup(title = "高级") {
-                OverlayDropdownPreference(
+                AppDropdownPreference(
                     items = UnlockAcceleration.entries.map { it.displayName },
                     selectedIndex = unlockAcceleration.ordinal,
                     title = "解锁加速",

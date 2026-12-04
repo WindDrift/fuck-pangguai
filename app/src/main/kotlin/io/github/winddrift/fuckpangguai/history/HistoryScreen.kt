@@ -41,10 +41,12 @@ import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
 import io.github.winddrift.fuckpangguai.ui.components.EmptyState
 import io.github.winddrift.fuckpangguai.ui.components.KeyValueRow
+import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import io.github.winddrift.fuckpangguai.ui.components.PhaseBadge
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceDivider
 import io.github.winddrift.fuckpangguai.ui.components.SectionCard
+import io.github.winddrift.fuckpangguai.ui.components.rememberGlassPopup
 import io.github.winddrift.fuckpangguai.ui.components.rememberLastNonNull
 import io.github.winddrift.fuckpangguai.ui.format.sessionPhaseLabel
 import io.github.winddrift.fuckpangguai.water.WaterConversion
@@ -62,6 +64,9 @@ import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.layout.SheetMotion
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -299,10 +304,14 @@ fun HistoryScreen(
     )
 
     val detailRecord = rememberLastNonNull(selectedRecord)
+    val glassPopup = rememberGlassPopup(selectedRecord != null)
     OverlayBottomSheet(
         show = selectedRecord != null,
         title = "记录详情",
         onDismissRequest = { selectedId = null },
+        dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+        motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+        surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
     ) {
         detailRecord?.let { record ->
             Column(

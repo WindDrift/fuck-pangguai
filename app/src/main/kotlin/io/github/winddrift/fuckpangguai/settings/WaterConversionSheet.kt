@@ -25,6 +25,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
+import io.github.winddrift.fuckpangguai.ui.components.rememberGlassPopup
 import io.github.winddrift.fuckpangguai.ui.components.sheetBottomGap
 import io.github.winddrift.fuckpangguai.water.WaterConversion
 import io.github.winddrift.fuckpangguai.water.WaterConversionValidation
@@ -36,6 +38,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.layout.SheetMotion
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -71,10 +76,14 @@ internal fun WaterConversionSheet(
     val empty = validation is WaterConversionValidation.Empty
     val saveEnabled = valid != null || (empty && conversion != null)
 
+    val glassPopup = rememberGlassPopup(show)
     OverlayBottomSheet(
         show = show,
         title = "水量换算",
         onDismissRequest = onDismiss,
+        dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+        motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+        surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
     ) {
         Column(
             modifier = Modifier

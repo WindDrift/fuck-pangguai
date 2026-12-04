@@ -36,10 +36,15 @@ import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.layout.SheetMotion
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import io.github.winddrift.fuckpangguai.ui.components.ChoiceChip
+import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
 import io.github.winddrift.fuckpangguai.ui.components.SectionCard
+import io.github.winddrift.fuckpangguai.ui.components.rememberGlassPopup
 import io.github.winddrift.fuckpangguai.ui.components.rememberSyncedTextFieldState
 import io.github.winddrift.fuckpangguai.ui.components.sheetBottomGap
 
@@ -116,10 +121,14 @@ internal fun HistoryFilterSheet(
         dialog.show()
     }
 
+    val glassPopup = rememberGlassPopup(show)
     OverlayBottomSheet(
         show = show,
         title = "筛选",
         onDismissRequest = onDismiss,
+        dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+        motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+        surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
     ) {
         Column(
             modifier = Modifier

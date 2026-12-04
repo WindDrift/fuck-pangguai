@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.winddrift.fuckpangguai.nfc.NfcTakeoverMode
 import io.github.winddrift.fuckpangguai.service.XiaomiFocus
 import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
+import io.github.winddrift.fuckpangguai.ui.components.AppDropdownPreference
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceDivider
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceGroup
@@ -39,7 +40,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 @Composable
@@ -98,7 +98,7 @@ internal fun RootEnhancementsScreen(
     ) {
         item {
             PreferenceGroup(title = "NFC") {
-                OverlayDropdownPreference(
+                AppDropdownPreference(
                     items = NfcTakeoverMode.entries.map { it.label },
                     selectedIndex = mode.ordinal,
                     title = "碰一下接管",

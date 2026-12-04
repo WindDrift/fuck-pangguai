@@ -37,7 +37,9 @@ import io.github.winddrift.fuckpangguai.net.dto.TicketLog
 import io.github.winddrift.fuckpangguai.net.userMessage
 import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.EmptyState
+import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
 import io.github.winddrift.fuckpangguai.ui.components.SectionCard
+import io.github.winddrift.fuckpangguai.ui.components.rememberGlassPopup
 import io.github.winddrift.fuckpangguai.ui.components.rememberLastNonNull
 import io.github.winddrift.fuckpangguai.ui.components.sheetBottomGap
 import kotlinx.coroutines.CancellationException
@@ -51,6 +53,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.layout.SheetMotion
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -323,10 +328,14 @@ private fun TicketRefundSheet(
     val needsFile = ticket?.isRefundNeedFile == 1
     val canSubmit = !submitting && !needsFile && account.text.isNotBlank() && name.text.isNotBlank()
 
+    val glassPopup = rememberGlassPopup(ticket != null)
     OverlayBottomSheet(
         show = ticket != null,
         title = "退款至支付宝",
         onDismissRequest = onDismiss,
+        dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+        motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+        surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
     ) {
         sheetTicket?.let { ticket ->
         Column(

@@ -69,9 +69,11 @@ import io.github.winddrift.fuckpangguai.ui.components.ChoiceChip
 import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
 import io.github.winddrift.fuckpangguai.ui.components.EmptyState
 import io.github.winddrift.fuckpangguai.ui.components.KeyValueRow
+import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceDivider
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceGroup
+import io.github.winddrift.fuckpangguai.ui.components.rememberGlassPopup
 import io.github.winddrift.fuckpangguai.ui.components.rememberSyncedTextFieldState
 import io.github.winddrift.fuckpangguai.ui.components.sheetBottomGap
 import kotlinx.coroutines.launch
@@ -88,6 +90,9 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
+import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.layout.SheetMotion
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -808,10 +813,14 @@ private fun EventFilterSheet(
     onFilterChange: ((EventFilter) -> EventFilter) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val glassPopup = rememberGlassPopup(show)
     OverlayBottomSheet(
         show = show,
         title = "筛选事件",
         onDismissRequest = onDismiss,
+        dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+        motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+        surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
     ) {
         Column(
             modifier = Modifier
@@ -989,10 +998,14 @@ private fun TracesTab(
         }
     }
 
+    val glassPopup = rememberGlassPopup(showFilters)
     OverlayBottomSheet(
         show = showFilters,
         title = "筛选接水",
         onDismissRequest = { showFilters = false },
+        dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+        motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+        surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
     ) {
         Column(
             modifier = Modifier
@@ -1339,10 +1352,14 @@ private fun NumberSettingSheet(
     val parsed = inputText.toIntOrNull()
     val valid = parsed != null && parsed in range
 
+    val glassPopup = rememberGlassPopup(show)
     OverlayBottomSheet(
         show = show,
         title = title,
         onDismissRequest = onDismiss,
+        dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+        motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+        surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
     ) {
         Column(
             modifier = Modifier

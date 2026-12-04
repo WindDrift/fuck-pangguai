@@ -90,11 +90,15 @@ import io.github.winddrift.fuckpangguai.ui.components.AppSnackbarState
 import io.github.winddrift.fuckpangguai.ui.components.AppTopBar
 import io.github.winddrift.fuckpangguai.ui.components.BottomActionBar
 import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
+import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
+import io.github.winddrift.fuckpangguai.ui.components.LocalUiStyle
 import io.github.winddrift.fuckpangguai.ui.format.sessionPhaseLabel
 import io.github.winddrift.fuckpangguai.ui.navigation.MainTab
 import io.github.winddrift.fuckpangguai.ui.navigation.SecondaryPage
 import io.github.winddrift.fuckpangguai.ui.navigation.icon
+import io.github.winddrift.fuckpangguai.ui.theme.UiStyle
+import io.github.winddrift.fuckpangguai.ui.theme.resolve
 import io.github.winddrift.fuckpangguai.update.UpdateController
 import io.github.winddrift.fuckpangguai.update.UpdateState
 import io.github.winddrift.fuckpangguai.using.UsingScreen
@@ -116,10 +120,11 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -154,6 +159,7 @@ fun PangguaiRoot(
     val ticketRechargeState by ticketRechargeController.state.collectAsStateWithLifecycle()
     val themeSettings by settingsStore.themeSettings
         .collectAsStateWithLifecycle(initialValue = ThemeSettings())
+    val uiStyle = themeSettings.uiStyle.resolve()
     val skipDeviceInfo by settingsStore.skipDeviceInfo
         .collectAsStateWithLifecycle(initialValue = false)
     val waterConversion by settingsStore.waterConversion
@@ -544,8 +550,13 @@ fun PangguaiRoot(
     }
     val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
     val navBlurActive = floatingNavVisible && themeSettings.liquidGlassNavBar
+    val backdropActive = uiStyle == UiStyle.HyperOS4 || navBlurActive
 
-    CompositionLocalProvider(LocalSnackbar provides snackbar) {
+    CompositionLocalProvider(
+        LocalSnackbar provides snackbar,
+        LocalUiStyle provides uiStyle,
+        LocalBackdrop provides if (backdropActive) backdrop else null,
+    ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = MiuixTheme.colorScheme.surface,
@@ -642,7 +653,6 @@ fun PangguaiRoot(
                                     tab = tab,
                                     floating = false,
                                     liquidGlass = themeSettings.liquidGlassNavBar,
-                                    backdrop = backdrop,
                                     onTabSelected = ::selectTab,
                                 )
                             }
@@ -661,7 +671,6 @@ fun PangguaiRoot(
                             tab = tab,
                             floating = true,
                             liquidGlass = themeSettings.liquidGlassNavBar,
-                            backdrop = backdrop,
                             onTabSelected = { tab = it },
                         )
                     }
@@ -697,7 +706,7 @@ fun PangguaiRoot(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(contentPadding)
-                    .then(if (navBlurActive) Modifier.layerBackdrop(backdrop) else Modifier),
+                    .then(if (backdropActive) Modifier.layerBackdrop(backdrop) else Modifier),
             ) {
                 AnimatedContent(
                     targetState = destination,
@@ -1059,31 +1068,43 @@ private fun MainNavigationBar(
     tab: MainTab,
     floating: Boolean,
     liquidGlass: Boolean,
-    backdrop: Backdrop?,
     onTabSelected: (MainTab) -> Unit,
 ) {
     if (floating) {
-        val blurActive = liquidGlass && isRuntimeShaderSupported()
-        FloatingNavigationBar(
-            modifier = if (blurActive && backdrop != null) {
-                Modifier.textureBlur(
-                    backdrop = backdrop,
-                    shape = RoundedCornerShape(FloatingToolbarDefaults.CornerRadius),
-                )
-            } else {
-                Modifier
-            },
-            color = if (liquidGlass && !blurActive) MiuixTheme.colorScheme.surfaceContainer else Color.Transparent,
-            showDivider = true,
-            shadowElevation = 0.dp,
-        ) {
-            MainTab.entries.forEach { item ->
-                FloatingNavigationBarItem(
-                    selected = tab == item,
-                    onClick = { onTabSelected(item) },
-                    icon = item.icon,
-                    label = item.label,
-                )
+        if (LocalUiStyle.current == UiStyle.HyperOS4) {
+            val items = remember {
+                MainTab.entries.map { GlassNavigationItem(icon = it.icon, label = it.label) }
+            }
+            GlassNavigationBar(
+                items = items,
+                selectedIndex = tab.ordinal,
+                onSelect = { onTabSelected(MainTab.entries[it]) },
+                backdrop = if (liquidGlass) LocalBackdrop.current else null,
+            )
+        } else {
+            val backdrop = LocalBackdrop.current
+            val blurActive = liquidGlass && isRuntimeShaderSupported()
+            FloatingNavigationBar(
+                modifier = if (blurActive && backdrop != null) {
+                    Modifier.textureBlur(
+                        backdrop = backdrop,
+                        shape = RoundedCornerShape(FloatingToolbarDefaults.CornerRadius),
+                    )
+                } else {
+                    Modifier
+                },
+                color = if (liquidGlass && !blurActive) MiuixTheme.colorScheme.surfaceContainer else Color.Transparent,
+                showDivider = true,
+                shadowElevation = 0.dp,
+            ) {
+                MainTab.entries.forEach { item ->
+                    FloatingNavigationBarItem(
+                        selected = tab == item,
+                        onClick = { onTabSelected(item) },
+                        icon = item.icon,
+                        label = item.label,
+                    )
+                }
             }
         }
     } else {

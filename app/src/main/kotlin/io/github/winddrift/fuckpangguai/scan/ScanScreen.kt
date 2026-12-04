@@ -70,10 +70,12 @@ import io.github.winddrift.fuckpangguai.ui.animation.ContentFadeSpec
 import io.github.winddrift.fuckpangguai.ui.components.AnimatedCheckMark
 import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.AppSnackbarState
+import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import io.github.winddrift.fuckpangguai.ui.components.MinimumTouchTarget
 import io.github.winddrift.fuckpangguai.ui.components.ScanFrameOverlay
 import io.github.winddrift.fuckpangguai.ui.components.TorchIcon
+import io.github.winddrift.fuckpangguai.ui.components.rememberGlassPopup
 import io.github.winddrift.fuckpangguai.ui.components.sheetBottomGap
 import io.github.winddrift.fuckpangguai.ui.theme.CameraOverlayColors
 import io.github.winddrift.fuckpangguai.update.UpdateState
@@ -91,6 +93,9 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.layout.SheetMotion
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -367,10 +372,14 @@ fun ScanScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
+        val glassPopup = rememberGlassPopup(manualInput)
         OverlayBottomSheet(
             show = manualInput,
             title = "手动输入",
             onDismissRequest = { manualInput = false },
+            dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+            motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+            surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
         ) {
             Column(
                 modifier = Modifier

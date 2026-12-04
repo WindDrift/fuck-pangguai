@@ -7,10 +7,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
+import io.github.winddrift.fuckpangguai.ui.components.rememberGlassPopup
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.layout.DialogMotion
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -25,6 +30,7 @@ fun LogoutOptionsDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
+    val glassPopup = rememberGlassPopup(show)
     OverlayDialog(
         show = show,
         title = "退出当前账号？",
@@ -38,6 +44,9 @@ fun LogoutOptionsDialog(
             }
         },
         onDismissRequest = onDismiss,
+        dimColor = if (glassPopup) GlassDialogDefaults.ScrimColor else colors.windowDimming,
+        motion = if (glassPopup) DialogMotion.Glass else DialogMotion.Default,
+        surface = if (glassPopup) glassDialogSurface(LocalBackdrop.current) else null,
     ) {
         Column(
             modifier = Modifier

@@ -11,6 +11,9 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.layout.DialogMotion
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -25,11 +28,15 @@ fun ConfirmDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
+    val glassPopup = rememberGlassPopup(show)
     OverlayDialog(
         show = show,
         title = title,
         summary = summary,
         onDismissRequest = onDismiss,
+        dimColor = if (glassPopup) GlassDialogDefaults.ScrimColor else colors.windowDimming,
+        motion = if (glassPopup) DialogMotion.Glass else DialogMotion.Default,
+        surface = if (glassPopup) glassDialogSurface(LocalBackdrop.current) else null,
     ) {
         Row(
             modifier = Modifier

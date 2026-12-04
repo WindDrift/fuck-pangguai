@@ -26,7 +26,9 @@ import io.github.winddrift.fuckpangguai.account.StoredAccount
 import io.github.winddrift.fuckpangguai.account.displayName
 import io.github.winddrift.fuckpangguai.ui.components.AccountAvatar
 import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
+import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceDivider
+import io.github.winddrift.fuckpangguai.ui.components.rememberGlassPopup
 import io.github.winddrift.fuckpangguai.ui.components.rememberLastNonNull
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -35,6 +37,12 @@ import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
+import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.layout.DialogMotion
+import top.yukonga.miuix.kmp.layout.SheetMotion
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
@@ -63,10 +71,14 @@ fun AccountSwitchSheet(
         }
     }
 
+    val glassPopup = rememberGlassPopup(show)
     OverlayBottomSheet(
         show = show,
         title = "切换账号",
         onDismissRequest = onDismiss,
+        dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+        motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+        surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
     ) {
         Column(
             modifier = Modifier
@@ -124,11 +136,15 @@ fun AccountSwitchSheet(
     }
 
     val target = rememberLastNonNull(renameTarget)
+    val glassDialog = rememberGlassPopup(renameTarget != null)
     OverlayDialog(
         show = renameTarget != null,
         title = "重命名账号",
         summary = "仅修改本机显示名称，不会同步到服务器。",
         onDismissRequest = { renameTarget = null },
+        dimColor = if (glassDialog) GlassDialogDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+        motion = if (glassDialog) DialogMotion.Glass else DialogMotion.Default,
+        surface = if (glassDialog) glassDialogSurface(LocalBackdrop.current) else null,
     ) {
         target?.let {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

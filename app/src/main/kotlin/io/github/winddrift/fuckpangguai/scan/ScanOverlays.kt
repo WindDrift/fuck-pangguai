@@ -15,13 +15,21 @@ import androidx.compose.ui.unit.dp
 import io.github.winddrift.fuckpangguai.device.ResolvedDevice
 import io.github.winddrift.fuckpangguai.ui.components.DeviceInfoCard
 import io.github.winddrift.fuckpangguai.ui.components.KeyValueRow
+import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
 import io.github.winddrift.fuckpangguai.ui.components.SectionCard
+import io.github.winddrift.fuckpangguai.ui.components.rememberGlassPopup
 import io.github.winddrift.fuckpangguai.ui.components.rememberLastNonNull
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
+import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.glass.glassDialogSurface
+import top.yukonga.miuix.kmp.layout.DialogMotion
+import top.yukonga.miuix.kmp.layout.SheetMotion
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -46,10 +54,14 @@ fun ScanStateOverlays(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
+        val glassPopup = rememberGlassPopup(deviceReady != null && state is ScanState.DeviceReady)
         OverlayBottomSheet(
             show = deviceReady != null && state is ScanState.DeviceReady,
             title = "设备信息",
             onDismissRequest = onReset,
+            dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+            motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+            surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
         ) {
             deviceReady?.let { ready ->
                 Column(
@@ -108,10 +120,14 @@ fun ScanStateOverlays(
             }
         }
 
+        val glassBindPopup = rememberGlassPopup(confirmBind != null && state is ScanState.ConfirmBind)
         OverlayBottomSheet(
             show = confirmBind != null && state is ScanState.ConfirmBind,
             title = "绑定标签到设备？",
             onDismissRequest = { if (state !is ScanState.ConfirmBind || !state.binding) onReset() },
+            dimColor = if (glassBindPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+            motion = if (glassBindPopup) SheetMotion.Glass else SheetMotion.Default,
+            surface = if (glassBindPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
         ) {
             confirmBind?.let { bind ->
                 Column(
@@ -149,11 +165,15 @@ fun ScanStateOverlays(
             }
         }
 
+        val glassDialog = rememberGlassPopup(message != null && state is ScanState.Message)
         OverlayDialog(
             show = message != null && state is ScanState.Message,
             title = "提示",
             summary = message?.text,
             onDismissRequest = onReset,
+            dimColor = if (glassDialog) GlassDialogDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+            motion = if (glassDialog) DialogMotion.Glass else DialogMotion.Default,
+            surface = if (glassDialog) glassDialogSurface(LocalBackdrop.current) else null,
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(

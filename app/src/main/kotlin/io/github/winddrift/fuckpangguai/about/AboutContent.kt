@@ -29,13 +29,18 @@ import io.github.winddrift.fuckpangguai.R
 import io.github.winddrift.fuckpangguai.auth.DisclaimerSections
 import io.github.winddrift.fuckpangguai.core.openExternalUrl
 import io.github.winddrift.fuckpangguai.ui.components.AppIcons
+import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
+import io.github.winddrift.fuckpangguai.ui.components.rememberGlassPopup
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassBottomSheetDefaults
+import top.yukonga.miuix.kmp.glass.glassBottomSheetSurface
+import top.yukonga.miuix.kmp.layout.SheetMotion
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -109,10 +114,14 @@ internal fun LicenseSheet(
     val snackbar = LocalSnackbar.current
     val colors = MiuixTheme.colorScheme
 
+    val glassPopup = rememberGlassPopup(show)
     OverlayBottomSheet(
         show = show,
         title = "开源许可与致谢",
         onDismissRequest = onDismiss,
+        dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+        motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+        surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
     ) {
         Column(
             modifier = Modifier
@@ -193,10 +202,14 @@ internal fun PrivacySheet(
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
 
+    val glassPopup = rememberGlassPopup(show)
     OverlayBottomSheet(
         show = show,
         title = "免责声明与隐私",
         onDismissRequest = onDismiss,
+        dimColor = if (glassPopup) GlassBottomSheetDefaults.ScrimColor else MiuixTheme.colorScheme.windowDimming,
+        motion = if (glassPopup) SheetMotion.Glass else SheetMotion.Default,
+        surface = if (glassPopup) glassBottomSheetSurface(LocalBackdrop.current) else null,
     ) {
         Column(
             modifier = Modifier
