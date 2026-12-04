@@ -18,16 +18,12 @@ import io.github.winddrift.fuckpangguai.account.formatBalance
 import io.github.winddrift.fuckpangguai.account.formatIntegral
 import io.github.winddrift.fuckpangguai.account.pointsToYuan
 import io.github.winddrift.fuckpangguai.ui.components.AccountAvatar
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Hide
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Replace
-import top.yukonga.miuix.kmp.icon.extended.Show
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -97,7 +93,7 @@ fun AccountAssetCard(
                         backgroundColor = Color.Transparent,
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Refresh,
+                            imageVector = AppIcons.Refresh,
                             contentDescription = "刷新账号资产",
                         )
                     }
@@ -106,7 +102,7 @@ fun AccountAssetCard(
                         backgroundColor = Color.Transparent,
                     ) {
                         Icon(
-                            imageVector = if (hidden) MiuixIcons.Show else MiuixIcons.Hide,
+                            imageVector = if (hidden) AppIcons.Show else AppIcons.Hide,
                             contentDescription = if (hidden) "显示资产" else "隐藏资产",
                         )
                     }
@@ -115,7 +111,7 @@ fun AccountAssetCard(
                         backgroundColor = Color.Transparent,
                     ) {
                         Icon(
-                            imageVector = MiuixIcons.Replace,
+                            imageVector = AppIcons.Replace,
                             contentDescription = "切换账号",
                         )
                     }

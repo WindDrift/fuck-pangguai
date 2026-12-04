@@ -31,6 +31,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.winddrift.fuckpangguai.account.StoredAccount
 import io.github.winddrift.fuckpangguai.account.formatIntegral
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
 import io.github.winddrift.fuckpangguai.ui.components.EmptyState
 import io.github.winddrift.fuckpangguai.ui.components.KeyValueRow
@@ -43,8 +44,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Promotions
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.math.BigDecimal
@@ -83,7 +82,7 @@ fun PointsScreen(
 
     if (account == null) {
         EmptyState(
-            icon = MiuixIcons.Promotions,
+            icon = AppIcons.Promotions,
             title = "登录后使用积分",
             summary = "登录账号后可查看积分、签到和自动积分任务。",
             modifier = Modifier.fillMaxSize(),
@@ -259,7 +258,7 @@ fun PointsScreen(
         if (state.tasks.isEmpty() && state.tasksLoaded) {
             item {
                 EmptyState(
-                    icon = MiuixIcons.Promotions,
+                    icon = AppIcons.Promotions,
                     title = "暂无积分任务",
                     summary = "当前账号没有可展示的任务，或任务列表为空。",
                     modifier = Modifier.fillMaxWidth(),

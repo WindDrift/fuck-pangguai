@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.MinimumTouchTarget
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -30,9 +31,6 @@ import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Filter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -70,7 +68,7 @@ internal fun HistoryFilterHeader(
                             backgroundColor = Color.Transparent,
                         ) {
                             Icon(
-                                imageVector = MiuixIcons.Close,
+                                imageVector = AppIcons.Close,
                                 contentDescription = "清除搜索",
                             )
                         }
@@ -96,7 +94,7 @@ internal fun HistoryFilterHeader(
                     backgroundColor = colors.surfaceContainer,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Filter,
+                        imageVector = AppIcons.Filter,
                         contentDescription = "筛选",
                     )
                 }
@@ -153,7 +151,7 @@ private fun FilterChip(
                     style = MiuixTheme.textStyles.footnote1,
                 )
                 Icon(
-                    imageVector = MiuixIcons.Close,
+                    imageVector = AppIcons.Close,
                     contentDescription = "移除筛选",
                     modifier = Modifier.size(12.dp),
                     tint = colors.onSurfaceSecondary,

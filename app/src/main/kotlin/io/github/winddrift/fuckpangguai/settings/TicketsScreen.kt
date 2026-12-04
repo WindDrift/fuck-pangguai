@@ -35,6 +35,7 @@ import io.github.winddrift.fuckpangguai.net.dto.ItemsList
 import io.github.winddrift.fuckpangguai.net.dto.Ticket
 import io.github.winddrift.fuckpangguai.net.dto.TicketLog
 import io.github.winddrift.fuckpangguai.net.userMessage
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.EmptyState
 import io.github.winddrift.fuckpangguai.ui.components.SectionCard
 import io.github.winddrift.fuckpangguai.ui.components.rememberLastNonNull
@@ -50,9 +51,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Promotions
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -188,7 +186,7 @@ private fun TicketShopList(
 
             tickets.isEmpty() -> item {
                 EmptyState(
-                    icon = MiuixIcons.Promotions,
+                    icon = AppIcons.Promotions,
                     title = "暂无通用小票",
                     summary = "当前账号还没有可展示的通用小票。",
                 )

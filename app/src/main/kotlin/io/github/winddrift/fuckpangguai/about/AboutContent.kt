@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import io.github.winddrift.fuckpangguai.R
 import io.github.winddrift.fuckpangguai.auth.DisclaimerSections
 import io.github.winddrift.fuckpangguai.core.openExternalUrl
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -35,8 +36,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -92,7 +91,7 @@ internal fun DeveloperCard(
                 )
             }
             Icon(
-                imageVector = MiuixIcons.ChevronForward,
+                imageVector = AppIcons.ChevronForward,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
                 tint = colors.onSurfaceSecondary,

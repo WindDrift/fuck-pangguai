@@ -30,6 +30,7 @@ import io.github.winddrift.fuckpangguai.nfc.rememberNfcAvailability
 import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
 import io.github.winddrift.fuckpangguai.storage.AppThemeMode
 import io.github.winddrift.fuckpangguai.storage.ThemeSettings
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceDivider
@@ -40,15 +41,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.Import
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Promotions
-import top.yukonga.miuix.kmp.icon.extended.SearchDevice
-import top.yukonga.miuix.kmp.icon.extended.Theme
-import top.yukonga.miuix.kmp.icon.extended.Tune
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -267,7 +259,7 @@ fun SettingsScreen(
                     summary = "选择浅色或深色外观",
                     startAction = {
                         Icon(
-                            imageVector = MiuixIcons.Theme,
+                            imageVector = AppIcons.Theme,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 12.dp),
                         )
@@ -326,7 +318,7 @@ fun SettingsScreen(
                         ?: "未设置，用量保持原样",
                     startAction = {
                         Icon(
-                            imageVector = MiuixIcons.Tune,
+                            imageVector = AppIcons.Tune,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 12.dp),
                         )
@@ -344,7 +336,7 @@ fun SettingsScreen(
                         },
                         startAction = {
                             Icon(
-                                imageVector = MiuixIcons.SearchDevice,
+                                imageVector = AppIcons.SearchDevice,
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 12.dp),
                             )
@@ -408,7 +400,7 @@ fun SettingsScreen(
                     summary = "将当前账号的全部接水记录保存为 CSV 文件",
                     startAction = {
                         Icon(
-                            imageVector = MiuixIcons.Download,
+                            imageVector = AppIcons.Download,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 12.dp),
                         )
@@ -421,7 +413,7 @@ fun SettingsScreen(
                     summary = "从本应用导出的 CSV 恢复接水记录，重复订单号会自动跳过",
                     startAction = {
                         Icon(
-                            imageVector = MiuixIcons.Import,
+                            imageVector = AppIcons.Import,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 12.dp),
                         )
@@ -442,7 +434,7 @@ fun SettingsScreen(
                     summary = "删除当前账号在本机的全部接水记录",
                     startAction = {
                         Icon(
-                            imageVector = MiuixIcons.Delete,
+                            imageVector = AppIcons.Delete,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 12.dp),
                         )
@@ -459,7 +451,7 @@ fun SettingsScreen(
                     summary = "按店铺查看通用小票，点进店铺查看流水",
                     startAction = {
                         Icon(
-                            imageVector = MiuixIcons.Promotions,
+                            imageVector = AppIcons.Promotions,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 12.dp),
                         )
@@ -488,7 +480,7 @@ fun SettingsScreen(
                     summary = "版本、开发者、开源许可与更新",
                     startAction = {
                         Icon(
-                            imageVector = MiuixIcons.Info,
+                            imageVector = AppIcons.Info,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 12.dp),
                         )

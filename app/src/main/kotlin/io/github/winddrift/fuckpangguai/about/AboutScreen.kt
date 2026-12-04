@@ -57,6 +57,7 @@ import io.github.winddrift.fuckpangguai.BuildConfig
 import io.github.winddrift.fuckpangguai.R
 import io.github.winddrift.fuckpangguai.core.openExternalUrl
 import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import io.github.winddrift.fuckpangguai.ui.theme.CameraOverlayColors
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceDivider
@@ -71,13 +72,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.icon.extended.Lock
-import top.yukonga.miuix.kmp.icon.extended.Report
-import top.yukonga.miuix.kmp.icon.extended.Update
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -233,7 +227,7 @@ fun AboutScreen(
                         summary = "github.com/WindDrift/fuck-pangguai",
                         startAction = {
                             Icon(
-                                imageVector = MiuixIcons.Link,
+                                imageVector = AppIcons.Link,
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 12.dp),
                             )
@@ -246,7 +240,7 @@ fun AboutScreen(
                         summary = "查看最新 Release 与更新日志",
                         startAction = {
                             Icon(
-                                imageVector = MiuixIcons.Update,
+                                imageVector = AppIcons.Update,
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 12.dp),
                             )
@@ -259,7 +253,7 @@ fun AboutScreen(
                         summary = "在 GitHub Issues 报告问题",
                         startAction = {
                             Icon(
-                                imageVector = MiuixIcons.Report,
+                                imageVector = AppIcons.Report,
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 12.dp),
                             )
@@ -276,7 +270,7 @@ fun AboutScreen(
                         summary = "胖乖生活软件的逆向分析工作由其支持",
                         startAction = {
                             Icon(
-                                imageVector = MiuixIcons.Link,
+                                imageVector = AppIcons.Link,
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 12.dp),
                             )
@@ -293,7 +287,7 @@ fun AboutScreen(
                         summary = "GPL-3.0 · 主要开源组件",
                         startAction = {
                             Icon(
-                                imageVector = MiuixIcons.Info,
+                                imageVector = AppIcons.Info,
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 12.dp),
                             )
@@ -310,7 +304,7 @@ fun AboutScreen(
                         summary = "非官方说明、账号数据与使用风险",
                         startAction = {
                             Icon(
-                                imageVector = MiuixIcons.Lock,
+                                imageVector = AppIcons.Lock,
                                 contentDescription = null,
                                 modifier = Modifier.padding(end = 12.dp),
                             )
@@ -501,7 +495,7 @@ private fun AboutTopBar(
                 cornerRadius = 22.dp,
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Back,
+                    imageVector = AppIcons.Back,
                     contentDescription = "返回",
                     modifier = Modifier.size(24.dp),
                     tint = colors.onSurface,

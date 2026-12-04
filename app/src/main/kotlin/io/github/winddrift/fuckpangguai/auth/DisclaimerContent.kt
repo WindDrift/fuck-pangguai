@@ -8,13 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.SectionCard
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Lock
-import top.yukonga.miuix.kmp.icon.extended.Report
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -31,7 +28,7 @@ fun DisclaimerSections(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Info,
+                    imageVector = AppIcons.Info,
                     contentDescription = null,
                     tint = colors.primary,
                 )
@@ -49,7 +46,7 @@ fun DisclaimerSections(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Lock,
+                    imageVector = AppIcons.Lock,
                     contentDescription = null,
                     tint = colors.primary,
                 )
@@ -67,7 +64,7 @@ fun DisclaimerSections(modifier: Modifier = Modifier) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Report,
+                    imageVector = AppIcons.Report,
                     contentDescription = null,
                     tint = colors.error,
                 )

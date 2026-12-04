@@ -68,6 +68,7 @@ import io.github.winddrift.fuckpangguai.nfc.rememberNfcAvailability
 import io.github.winddrift.fuckpangguai.ui.animation.ColorSpringSpec
 import io.github.winddrift.fuckpangguai.ui.animation.ContentFadeSpec
 import io.github.winddrift.fuckpangguai.ui.components.AnimatedCheckMark
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.AppSnackbarState
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import io.github.winddrift.fuckpangguai.ui.components.MinimumTouchTarget
@@ -90,13 +91,6 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Photos
-import top.yukonga.miuix.kmp.icon.extended.Scan
-import top.yukonga.miuix.kmp.icon.extended.SearchDevice
-import top.yukonga.miuix.kmp.icon.extended.Update
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -256,7 +250,7 @@ fun ScanScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Icon(
-                    imageVector = MiuixIcons.Info,
+                    imageVector = AppIcons.Info,
                     contentDescription = null,
                     modifier = Modifier.size(44.dp),
                     tint = CameraOverlayColors.IconMuted,
@@ -336,7 +330,7 @@ fun ScanScreen(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                 ScanToolButton(
-                    icon = MiuixIcons.Photos,
+                    icon = AppIcons.Photos,
                     contentDescription = "从相册选择",
                     onClick = { galleryLauncher.launch("image/*") },
                 )
@@ -344,7 +338,7 @@ fun ScanScreen(
                     TorchToolButton(cameraState)
                 }
                 ScanToolButton(
-                    icon = MiuixIcons.Edit,
+                    icon = AppIcons.Edit,
                     contentDescription = "手动输入",
                     onClick = { manualInput = true },
                 )
@@ -484,7 +478,7 @@ private fun UpdateAvailablePill(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Icon(
-                imageVector = MiuixIcons.Update,
+                imageVector = AppIcons.Update,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = colors.onPrimary,
@@ -523,7 +517,7 @@ private fun NfcHintPillContent(text: String) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Icon(
-            imageVector = MiuixIcons.Scan,
+            imageVector = AppIcons.Scan,
             contentDescription = null,
             modifier = Modifier.size(16.dp),
             tint = CameraOverlayColors.IconMuted,
@@ -549,9 +543,9 @@ private fun ScanIdleCenter(
     ) {
         Icon(
             imageVector = if (nfc == NfcAvailability.Enabled) {
-                MiuixIcons.SearchDevice
+                AppIcons.SearchDevice
             } else {
-                MiuixIcons.Scan
+                AppIcons.Scan
             },
             contentDescription = null,
             modifier = Modifier.size(64.dp),

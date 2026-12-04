@@ -10,8 +10,6 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.TopAppBar
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
 
 @Composable
 fun AppTopBar(
@@ -30,7 +28,7 @@ fun AppTopBar(
                     backgroundColor = Color.Transparent,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Back,
+                        imageVector = AppIcons.Back,
                         contentDescription = "返回",
                         modifier = Modifier.size(24.dp),
                     )

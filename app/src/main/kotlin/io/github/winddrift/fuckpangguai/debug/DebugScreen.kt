@@ -64,6 +64,7 @@ import io.github.winddrift.fuckpangguai.net.dto.GoodsDetail
 import io.github.winddrift.fuckpangguai.scan.ScanController
 import io.github.winddrift.fuckpangguai.scan.ScanState
 import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.ChoiceChip
 import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
 import io.github.winddrift.fuckpangguai.ui.components.EmptyState
@@ -87,11 +88,6 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TextFieldDefaults
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.extended.Info
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -506,7 +502,7 @@ private fun OverviewTab(
                         summary = "包含当前设备的完整探测字段",
                         endActions = {
                             Icon(
-                                imageVector = MiuixIcons.Copy,
+                                imageVector = AppIcons.Copy,
                                 contentDescription = null,
                                 tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                             )
@@ -561,7 +557,7 @@ private fun OverviewTab(
                         enabled = latest != null,
                         endActions = {
                             Icon(
-                                imageVector = MiuixIcons.Copy,
+                                imageVector = AppIcons.Copy,
                                 contentDescription = null,
                                 tint = MiuixTheme.colorScheme.onSurfaceSecondary,
                             )
@@ -645,14 +641,14 @@ private fun EventsTab(
                         },
                         backgroundColor = Color.Transparent,
                     ) {
-                        Icon(imageVector = MiuixIcons.Close, contentDescription = "清除搜索")
+                        Icon(imageVector = AppIcons.Close, contentDescription = "清除搜索")
                     }
                 }
                 IconButton(
                     onClick = { showFilters = true },
                     backgroundColor = MiuixTheme.colorScheme.surfaceContainer,
                 ) {
-                    Icon(imageVector = MiuixIcons.Filter, contentDescription = "筛选")
+                    Icon(imageVector = AppIcons.Filter, contentDescription = "筛选")
                 }
             }
             if (chips.isNotEmpty()) {
@@ -680,7 +676,7 @@ private fun EventsTab(
             if (filtered.isEmpty()) {
                 item {
                     EmptyState(
-                        icon = MiuixIcons.Info,
+                        icon = AppIcons.Info,
                         title = "没有匹配的事件",
                         summary = "调整级别、类别或时间范围后再试。",
                     )
@@ -936,14 +932,14 @@ private fun TracesTab(
                         onClick = { onFilterChange { it.copy(deviceQuery = "") } },
                         backgroundColor = Color.Transparent,
                     ) {
-                        Icon(imageVector = MiuixIcons.Close, contentDescription = "清除搜索")
+                        Icon(imageVector = AppIcons.Close, contentDescription = "清除搜索")
                     }
                 }
                 IconButton(
                     onClick = { showFilters = true },
                     backgroundColor = MiuixTheme.colorScheme.surfaceContainer,
                 ) {
-                    Icon(imageVector = MiuixIcons.Filter, contentDescription = "筛选")
+                    Icon(imageVector = AppIcons.Filter, contentDescription = "筛选")
                 }
             }
             if (chips.isNotEmpty()) {
@@ -974,7 +970,7 @@ private fun TracesTab(
             if (filtered.isEmpty()) {
                 item {
                     EmptyState(
-                        icon = MiuixIcons.Info,
+                        icon = AppIcons.Info,
                         title = "没有匹配的接水",
                         summary = "完成一次接水后，这里会显示 7 段链路与耗时。",
                     )

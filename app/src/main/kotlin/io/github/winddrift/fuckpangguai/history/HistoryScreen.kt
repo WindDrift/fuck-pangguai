@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.winddrift.fuckpangguai.ui.animation.ContentFadeSpec
 import io.github.winddrift.fuckpangguai.ui.animation.ContentSlideSpec
 import io.github.winddrift.fuckpangguai.ui.animation.PageSlideSpec
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
 import io.github.winddrift.fuckpangguai.ui.components.EmptyState
 import io.github.winddrift.fuckpangguai.ui.components.KeyValueRow
@@ -61,11 +62,6 @@ import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Filter
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Recent
 import top.yukonga.miuix.kmp.overlay.OverlayBottomSheet
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -220,7 +216,7 @@ fun HistoryScreen(
                     firstLoadFailed -> item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             EmptyState(
-                                icon = MiuixIcons.Info,
+                                icon = AppIcons.Info,
                                 title = "记录加载失败",
                                 summary = state.error ?: "无法读取接水记录，请稍后重试。",
                                 modifier = Modifier.fillMaxWidth(),
@@ -237,7 +233,7 @@ fun HistoryScreen(
 
                     state.records.isEmpty() -> item {
                         EmptyState(
-                            icon = MiuixIcons.Recent,
+                            icon = AppIcons.Recent,
                             title = "还没有接水记录",
                             summary = "扫码接水后，这里会显示记录并自动匹配账单；下拉可刷新。",
                             modifier = Modifier.fillMaxWidth(),
@@ -247,7 +243,7 @@ fun HistoryScreen(
                     visibleRecords.isEmpty() -> item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             EmptyState(
-                                icon = MiuixIcons.Filter,
+                                icon = AppIcons.Filter,
                                 title = "没有符合条件的记录",
                                 summary = "试试调整关键词或清除部分筛选条件。",
                                 modifier = Modifier.fillMaxWidth(),
@@ -435,7 +431,7 @@ private fun HistoryCard(
                     backgroundColor = Color.Transparent,
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Delete,
+                        imageVector = AppIcons.Delete,
                         contentDescription = "删除记录",
                     )
                 }

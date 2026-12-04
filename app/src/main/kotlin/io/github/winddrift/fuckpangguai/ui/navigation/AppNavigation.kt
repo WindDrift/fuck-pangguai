@@ -3,11 +3,7 @@ package io.github.winddrift.fuckpangguai.ui.navigation
 import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.winddrift.fuckpangguai.account.AuthTarget
 import io.github.winddrift.fuckpangguai.device.ResolvedDevice
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Promotions
-import top.yukonga.miuix.kmp.icon.extended.Recent
-import top.yukonga.miuix.kmp.icon.extended.Scan
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 
 enum class MainTab(val label: String) {
     Scan("扫码"),
@@ -18,10 +14,10 @@ enum class MainTab(val label: String) {
 
 val MainTab.icon: ImageVector
     get() = when (this) {
-        MainTab.Scan -> MiuixIcons.Scan
-        MainTab.History -> MiuixIcons.Recent
-        MainTab.Points -> MiuixIcons.Promotions
-        MainTab.Settings -> MiuixIcons.Settings
+        MainTab.Scan -> AppIcons.Scan
+        MainTab.History -> AppIcons.Recent
+        MainTab.Points -> AppIcons.Promotions
+        MainTab.Settings -> AppIcons.Settings
     }
 
 sealed interface SecondaryPage {
