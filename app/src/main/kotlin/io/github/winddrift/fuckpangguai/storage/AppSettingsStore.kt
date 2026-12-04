@@ -12,6 +12,7 @@ import io.github.winddrift.fuckpangguai.nfc.NfcTakeoverMode
 import io.github.winddrift.fuckpangguai.points.PointsSettingsSource
 import io.github.winddrift.fuckpangguai.service.NotificationChannels
 import io.github.winddrift.fuckpangguai.storage.appDataStore
+import io.github.winddrift.fuckpangguai.ui.theme.UiStyle
 import io.github.winddrift.fuckpangguai.water.WaterConversion
 import io.github.winddrift.fuckpangguai.water.WaterConversionValidation
 import io.github.winddrift.fuckpangguai.water.validateWaterConversion
@@ -28,10 +29,15 @@ private fun String?.toUnlockAcceleration(): UnlockAcceleration =
     this?.let { stored -> UnlockAcceleration.entries.firstOrNull { it.name == stored } }
         ?: UnlockAcceleration.Conservative
 
+private fun String?.toUiStyle(): UiStyle =
+    this?.let { stored -> UiStyle.entries.firstOrNull { it.name == stored } }
+        ?: UiStyle.Default
+
 data class ThemeSettings(
     val mode: AppThemeMode = AppThemeMode.System,
     val dynamicColor: Boolean = false,
     val floatingNavBar: Boolean = false,
+    val uiStyle: UiStyle = UiStyle.Default,
 )
 
 class AppSettingsStore(private val context: Context) : SettingsSource, PointsSettingsSource {
@@ -131,6 +137,7 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
                 ?: AppThemeMode.System,
             dynamicColor = preferences[DYNAMIC_COLOR] ?: false,
             floatingNavBar = preferences[FLOATING_NAV_BAR] ?: false,
+            uiStyle = preferences[UI_STYLE].toUiStyle(),
         )
     }
 
@@ -144,6 +151,10 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
 
     suspend fun setFloatingNavBar(enabled: Boolean) {
         context.appDataStore.edit { it[FLOATING_NAV_BAR] = enabled }
+    }
+
+    suspend fun setUiStyle(style: UiStyle) {
+        context.appDataStore.edit { it[UI_STYLE] = style.name }
     }
 
     val assetsHidden: Flow<Boolean> = context.appDataStore.data.map { preferences ->
@@ -253,6 +264,7 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val FLOATING_NAV_BAR = booleanPreferencesKey("floating_nav_bar")
+        val UI_STYLE = stringPreferencesKey("ui_style")
         val ASSETS_HIDDEN = booleanPreferencesKey("assets_hidden")
         val POINTS_AUTO_ENABLED = booleanPreferencesKey("points_auto_enabled")
         val POINTS_RUN_ON_LAUNCH = booleanPreferencesKey("points_run_on_launch")

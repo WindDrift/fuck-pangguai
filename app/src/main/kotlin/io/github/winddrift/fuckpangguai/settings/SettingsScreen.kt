@@ -35,6 +35,7 @@ import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceDivider
 import io.github.winddrift.fuckpangguai.ui.components.PreferenceGroup
+import io.github.winddrift.fuckpangguai.ui.theme.UiStyle
 import io.github.winddrift.fuckpangguai.water.formatConversionRule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -267,6 +268,18 @@ fun SettingsScreen(
                     onSelectedIndexChange = { index ->
                         scope.launch {
                             settingsStore.setThemeMode(AppThemeMode.entries[index])
+                        }
+                    },
+                )
+                PreferenceDivider()
+                OverlayDropdownPreference(
+                    items = listOf("默认", "HyperOS 3", "HyperOS 4"),
+                    selectedIndex = themeSettings.uiStyle.ordinal,
+                    title = "UI 风格",
+                    summary = "默认按设备系统选择",
+                    onSelectedIndexChange = { index ->
+                        scope.launch {
+                            settingsStore.setUiStyle(UiStyle.entries[index])
                         }
                     },
                 )
