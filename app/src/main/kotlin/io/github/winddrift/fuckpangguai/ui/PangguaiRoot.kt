@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -105,6 +106,7 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBar
 import top.yukonga.miuix.kmp.basic.FloatingNavigationBarItem
+import top.yukonga.miuix.kmp.basic.FloatingToolbarDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.NavigationBar
 import top.yukonga.miuix.kmp.basic.NavigationBarDisplayMode
@@ -114,6 +116,11 @@ import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -535,6 +542,8 @@ fun PangguaiRoot(
     } else {
         0.dp
     }
+    val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
+    val navBlurActive = floatingNavVisible && themeSettings.liquidGlassNavBar
 
     CompositionLocalProvider(LocalSnackbar provides snackbar) {
         Scaffold(
@@ -632,6 +641,8 @@ fun PangguaiRoot(
                                 MainNavigationBar(
                                     tab = tab,
                                     floating = false,
+                                    liquidGlass = themeSettings.liquidGlassNavBar,
+                                    backdrop = backdrop,
                                     onTabSelected = ::selectTab,
                                 )
                             }
@@ -649,6 +660,8 @@ fun PangguaiRoot(
                         MainNavigationBar(
                             tab = tab,
                             floating = true,
+                            liquidGlass = themeSettings.liquidGlassNavBar,
+                            backdrop = backdrop,
                             onTabSelected = { tab = it },
                         )
                     }
@@ -683,7 +696,8 @@ fun PangguaiRoot(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(contentPadding),
+                    .padding(contentPadding)
+                    .then(if (navBlurActive) Modifier.layerBackdrop(backdrop) else Modifier),
             ) {
                 AnimatedContent(
                     targetState = destination,
@@ -1044,11 +1058,22 @@ private fun rootTransition(
 private fun MainNavigationBar(
     tab: MainTab,
     floating: Boolean,
+    liquidGlass: Boolean,
+    backdrop: Backdrop?,
     onTabSelected: (MainTab) -> Unit,
 ) {
     if (floating) {
+        val blurActive = liquidGlass && isRuntimeShaderSupported()
         FloatingNavigationBar(
-            color = Color.Transparent,
+            modifier = if (blurActive && backdrop != null) {
+                Modifier.textureBlur(
+                    backdrop = backdrop,
+                    shape = RoundedCornerShape(FloatingToolbarDefaults.CornerRadius),
+                )
+            } else {
+                Modifier
+            },
+            color = if (liquidGlass && !blurActive) MiuixTheme.colorScheme.surfaceContainer else Color.Transparent,
             showDivider = true,
             shadowElevation = 0.dp,
         ) {

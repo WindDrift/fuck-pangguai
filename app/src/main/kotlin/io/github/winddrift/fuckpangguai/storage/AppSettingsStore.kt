@@ -38,6 +38,7 @@ data class ThemeSettings(
     val dynamicColor: Boolean = false,
     val floatingNavBar: Boolean = false,
     val uiStyle: UiStyle = UiStyle.Default,
+    val liquidGlassNavBar: Boolean = false,
 )
 
 class AppSettingsStore(private val context: Context) : SettingsSource, PointsSettingsSource {
@@ -138,6 +139,7 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
             dynamicColor = preferences[DYNAMIC_COLOR] ?: false,
             floatingNavBar = preferences[FLOATING_NAV_BAR] ?: false,
             uiStyle = preferences[UI_STYLE].toUiStyle(),
+            liquidGlassNavBar = preferences[LIQUID_GLASS_NAV_BAR] ?: false,
         )
     }
 
@@ -155,6 +157,10 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
 
     suspend fun setUiStyle(style: UiStyle) {
         context.appDataStore.edit { it[UI_STYLE] = style.name }
+    }
+
+    suspend fun setLiquidGlassNavBar(enabled: Boolean) {
+        context.appDataStore.edit { it[LIQUID_GLASS_NAV_BAR] = enabled }
     }
 
     val assetsHidden: Flow<Boolean> = context.appDataStore.data.map { preferences ->
@@ -265,6 +271,7 @@ class AppSettingsStore(private val context: Context) : SettingsSource, PointsSet
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val FLOATING_NAV_BAR = booleanPreferencesKey("floating_nav_bar")
         val UI_STYLE = stringPreferencesKey("ui_style")
+        val LIQUID_GLASS_NAV_BAR = booleanPreferencesKey("liquid_glass_nav_bar")
         val ASSETS_HIDDEN = booleanPreferencesKey("assets_hidden")
         val POINTS_AUTO_ENABLED = booleanPreferencesKey("points_auto_enabled")
         val POINTS_RUN_ON_LAUNCH = booleanPreferencesKey("points_run_on_launch")

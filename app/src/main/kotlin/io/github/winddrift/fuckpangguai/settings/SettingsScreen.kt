@@ -301,6 +301,17 @@ fun SettingsScreen(
                     title = "悬浮底栏",
                     summary = "底部导航以悬浮胶囊显示",
                 )
+                if (themeSettings.floatingNavBar) {
+                    PreferenceDivider()
+                    SwitchPreference(
+                        checked = themeSettings.liquidGlassNavBar,
+                        onCheckedChange = { enabled ->
+                            scope.launch { settingsStore.setLiquidGlassNavBar(enabled) }
+                        },
+                        title = "液态玻璃",
+                        summary = "悬浮底栏模糊背景内容，需要 Android 13+",
+                    )
+                }
             }
         }
 
