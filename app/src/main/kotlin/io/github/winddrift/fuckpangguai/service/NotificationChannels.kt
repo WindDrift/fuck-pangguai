@@ -26,7 +26,7 @@ object NotificationChannels {
     const val NFC_TAP_NOTIFICATION_ID = 4102
 
     private const val NFC_TAP_TIMEOUT_MS = 10 * 60_000L
-    private const val TERMINAL_NOTIFICATION_KEEP_MS = 60_000L
+    private const val TERMINAL_NOTIFICATION_KEEP_MS = 15_000L
 
     @Volatile
     private var aospFallback = false
@@ -369,10 +369,10 @@ object NotificationChannels {
                 headline = NotificationTexts.sessionHeadline(session),
                 ticker = shortCritical,
                 title = session?.deviceName?.takeIf { it.isNotBlank() } ?: "饮水机",
-                content = text,
+                content = NotificationTexts.sessionContent(session, conversion),
                 baseTitle = title,
                 baseContent = text,
-                timeoutSeconds = 3600,
+                timeoutSeconds = if (terminal) 15 else 3600,
                 progress = NotificationTexts.sessionProgress(session),
                 progressPoints = 3,
                 progressLabel = NotificationTexts.sessionProgressLabel(session, conversion),

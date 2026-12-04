@@ -148,7 +148,8 @@ object XiaomiFocus {
             put("updatable", true)
             put("reopen", "reopen")
             put("islandFirstFloat", content.autoExpand)
-            put("enableFloat", content.autoExpand)
+            // 取水中每 3 秒刷新一次，更新即展开会让岛反复弹出，只允许首次出现时展开。
+            put("enableFloat", false)
             put("timeout", (content.timeoutSeconds + 59) / 60)
             if (content.ticker.isNotBlank()) {
                 put("ticker", content.ticker)
