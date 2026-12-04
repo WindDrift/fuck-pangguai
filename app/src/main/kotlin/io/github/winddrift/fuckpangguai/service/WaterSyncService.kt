@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -58,6 +59,10 @@ class WaterSyncService : Service() {
     private var endRequested = false
 
     private var endSent = false
+
+    private var lastNotifyAt = 0L
+
+    private var lastNotifyPhase = ""
 
     override fun onCreate() {
         super.onCreate()
@@ -567,12 +572,18 @@ class WaterSyncService : Service() {
         current = session
         store.save(session)
         persistTrace(session)
-        NotificationChannels.notify(
-            this,
-            session,
-            terminal = session.phase in SessionPhase.TERMINAL,
-            conversion = waterConversion,
-        )
+        val terminal = session.phase in SessionPhase.TERMINAL
+        val now = SystemClock.elapsedRealtime()
+        if (terminal || session.phase != lastNotifyPhase || now - lastNotifyAt >= NOTIFY_INTERVAL_MS) {
+            lastNotifyAt = now
+            lastNotifyPhase = session.phase
+            NotificationChannels.notify(
+                this,
+                session,
+                terminal = terminal,
+                conversion = waterConversion,
+            )
+        }
     }
 
     private suspend fun persistTrace(session: WaterSession) {
@@ -653,6 +664,7 @@ class WaterSyncService : Service() {
         private const val ACTION_STOP = "io.github.winddrift.fuckpangguai.action.STOP_WATER"
         private const val EXTRA_SESSION = "session"
         private const val PAY_TIMEOUT_MS = 5 * 60_000L
+        private const val NOTIFY_INTERVAL_MS = 3_000L
 
         fun start(context: Context, session: WaterSession) {
             val intent = Intent(context, WaterSyncService::class.java)
