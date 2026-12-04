@@ -154,7 +154,7 @@ flowchart LR
 | 当前账号 | DataStore | `active_account_id`，决定请求使用的 token 与历史归属 |
 | 资产快照 | DataStore | 每个账号一份资料/余额/小票汇总，刷新失败时兜底 |
 | 待确认充值订单 | DataStore | 按账号 `localId` 保存店铺、订单号、金额、点数与创建时间，2 小时后过期；不含支付宝支付串、token 或支付结果原文 |
-| 主题、动态取色、悬浮底栏、演练模式、一键解锁、跳过设备信息、解锁加速、资产隐藏、水量换算 | DataStore Preferences | 本机设置；水量换算全局生效，清除后恢复原始用量 |
+| 主题、UI 风格、动态取色、悬浮底栏、液态玻璃、演练模式、一键解锁、跳过设备信息、解锁加速、资产隐藏、水量换算 | DataStore Preferences | 本机设置；水量换算全局生效，清除后恢复原始用量 |
 | 当前接水会话 | DataStore Preferences | JSON 序列化，带创建时的账号 `localId`，供前台服务恢复 |
 | 待对账解锁记录 | DataStore Preferences | 单条 JSON：订单号、`msgId`、商品/套餐 ID、设备名、支付方式、创建时间与探测次数；超过 10 分钟即删除，启动应用与进入确认页时各检查一次；不含 imei/SN、坐标或 token；设备级，不随删除账号清除 |
 | 套餐与支付方式缓存 | DataStore Preferences（独立 `plan_cache` 文件） | 按设备与账号 `localId` 缓存；最长 7 天、最多 50 条，超出淘汰最旧；命中先展示、后台刷新 |
@@ -210,11 +210,20 @@ flowchart LR
 - 效果限制在头部区域，约 30fps；应用退到后台、滚出头部或系统关闭动画时暂停，避免持续 GPU 开销。
 - 着色器与浅/深配色改编自 compose-miuix-ui（Apache-2.0）；构造失败时回退为纯色。
 
+## UI 风格与液态玻璃
+
+- `UiStyle`（`ui/theme/UiStyle.kt`）分默认 / HyperOS 3 / HyperOS 4；「默认」在每次进程启动时实时判定：品牌属 Xiaomi/Redmi/POCO 且 `ro.mi.os.version.name` 以 OS4 开头指向 HyperOS 4，其余一律 HyperOS 3，判定结果不持久化。
+- HyperOS 3 使用 Miuix 普通组件；HyperOS 4 把顶栏（`GlassTopAppBar`）、悬浮底栏（`GlassNavigationBar`）与全部 Overlay 弹层换成 Glass 表面。贴底 `NavigationBar`、页面内容卡片与关于页 OS3 流体背景不随风格变化；`WindowBottomSheet`（更新提示）无 Glass 表面槽，保持普通窗口。
+- 「液态玻璃」开关只依赖悬浮底栏、与风格独立：OS3 下给普通悬浮胶囊加 `textureBlur` 背景采样，OS4 下控制 `GlassNavigationBar` 是否传 `backdrop`（不传则回退 `surfaceContainer` 纯色）。模糊需要 Android 13+（RuntimeShader），低版本自动回退不透明填充；清单以 `tools:overrideLibrary` 放行 miuix-blur 的 minSdk 33。
+- 背景录制层在 `PangguaiRoot`：`rememberLayerBackdrop(backgroundColor = surface)` + 内容 Box 上的 `Modifier.layerBackdrop`，仅在有采样方（OS4 风格或悬浮底栏开玻璃）时挂载；Glass 表面、弹层宿主与遮罩都在录制层之外，避免自采样。经 `LocalUiStyle`/`LocalBackdrop` 下发到各页面。
+- 弹层家族用 `rememberGlassPopup(show)` 在打开时锁定，风格切换待下次打开生效，避免出场动画中途换族；下拉偏好经 `AppDropdownPreference` 按风格选用普通/Glass 组件。
+- 已知边界：扫码页相机预览是 SurfaceView，不进录制层，玻璃表面在扫码页采样到的是页面底色而非实时画面；弹层采样不含顶栏/底栏（它们在录制层外的 Scaffold 槽位）。
+
 ## 系统栏与弹层 insets
 
 - 主窗口经 `enableEdgeToEdge()` 全面屏绘制，主题状态栏/导航栏透明；手势小白条始终可见，应用背景延伸到其后方，内容不得被小白条遮挡。
-- Miuix 的 `Scaffold`、`TopAppBar`、`NavigationBar`、`FloatingNavigationBar`、`OverlayDialog` 自带系统栏 insets 处理，不要重复叠加。
-- Miuix 0.9.5-beta02 的 `OverlayBottomSheet`/`WindowBottomSheet` 的 `defaultWindowInsetsPadding` 只应用 `imePadding()` 并消费 ime insets，不含导航栏；弹层内容不要再叠 `imePadding()`，叠了也恒为 0。
+- Miuix 的 `Scaffold`、`TopAppBar`、`GlassTopAppBar`、`NavigationBar`、`FloatingNavigationBar`、`GlassNavigationBar`、`OverlayDialog` 自带系统栏 insets 处理，不要重复叠加。
+- Miuix 0.9.5-rc04 的 `OverlayBottomSheet`/`WindowBottomSheet` 的 `defaultWindowInsetsPadding` 只应用 `imePadding()` 并消费 ime insets，不含导航栏；弹层内容不要再叠 `imePadding()`，叠了也恒为 0。
 - 弹层内容底部留白统一用 `Modifier.sheetBottomGap()`，取导航栏 insets 与 16dp 保底间距的较大值：键盘关闭时避开手势小白条，键盘打开后导航栏 insets 不再提供底部留白，由保底间距维持按钮与键盘的距离。只写 `navigationBarsPadding()` 会在开键盘时贴底，完全移除则会在关键盘时压到小白条下。
 - MainActivity 显式声明 `android:windowSoftInputMode="adjustResize"`：edge-to-edge 下不缩窗、只走 insets 分发。默认 adjustUnspecified 会让系统对 Compose 窗口选择 pan，窗口位移与 ime insets 叠加，造成弹层悬空在键盘上方、背后页面错位。
 - 自定义 `BottomActionBar` 同样自行 `navigationBarsPadding()`，且背景绘制在 padding 之前，使背景延伸到小白条后方。
