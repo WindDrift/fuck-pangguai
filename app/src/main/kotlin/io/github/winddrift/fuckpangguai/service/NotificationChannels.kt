@@ -26,6 +26,7 @@ object NotificationChannels {
     const val NFC_TAP_NOTIFICATION_ID = 4102
 
     private const val NFC_TAP_TIMEOUT_MS = 10 * 60_000L
+    private const val IDENTIFYING_TIMEOUT_MS = 2 * 60_000L
     private const val TERMINAL_NOTIFICATION_KEEP_MS = 15_000L
 
     @Volatile
@@ -122,6 +123,54 @@ object NotificationChannels {
         }
     }
 
+    fun cancelSessionNotification(context: Context) {
+        runCatching {
+            NotificationManagerCompat.from(context).cancel(SESSION_NOTIFICATION_ID)
+        }
+    }
+
+    /** 碰一下后立刻上岛的占位通知：设备解析完成前先给反馈，解析完由解锁通知接手同一 ID。 */
+    fun buildIdentifying(context: Context): android.app.Notification {
+        val contentIntent = openAppIntent(context)
+        val official = officialPreferred(context)
+        val builder = NotificationCompat.Builder(context, WATER_SESSION)
+            .setSmallIcon(R.drawable.ic_water_drop)
+            .setContentTitle("正在识别设备")
+            .setContentText("正在识别饮水机")
+            .setOngoing(!official)
+            .setOnlyAlertOnce(true)
+            .setRequestPromotedOngoing(!official)
+            .setShortCriticalText("识别中")
+            .setContentIntent(contentIntent)
+            .setTimeoutAfter(IDENTIFYING_TIMEOUT_MS)
+        XiaomiFocus.attach(
+            context,
+            builder,
+            XiaomiFocus.IslandContent(
+                headline = "识别中",
+                ticker = "识别中",
+                title = "饮水机",
+                content = "正在识别饮水机",
+                baseTitle = "正在识别设备",
+                baseContent = "正在识别饮水机",
+                timeoutSeconds = 120,
+                autoExpand = true,
+            ),
+            contentIntent,
+        )
+        return builder.build()
+    }
+
+    /** 无通知权限时跳过，不阻断解锁。 */
+    @SuppressLint("MissingPermission")
+    fun notifyIdentifying(context: Context) {
+        if (!canPost(context)) return
+        runCatching {
+            NotificationManagerCompat.from(context)
+                .notify(SESSION_NOTIFICATION_ID, buildIdentifying(context))
+        }
+    }
+
     /** 岛上「确认开锁」按钮：通知 action 启动前台服务有后台豁免，解锁全程保活。 */
     fun confirmUnlockIntent(context: Context): android.app.PendingIntent =
         android.app.PendingIntent.getForegroundService(
@@ -133,10 +182,10 @@ object NotificationChannels {
                 android.app.PendingIntent.FLAG_IMMUTABLE,
         )
 
-    fun buildUnlocking(context: Context): android.app.Notification {
+    fun buildUnlocking(context: Context, deviceName: String?): android.app.Notification {
         val contentIntent = openAppIntent(context)
         val official = officialPreferred(context)
-        val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
+        val builder = NotificationCompat.Builder(context, WATER_SESSION)
             .setSmallIcon(R.drawable.ic_water_drop)
             .setContentTitle("正在解锁")
             .setContentText("碰一下取水，无需打开 App")
@@ -151,8 +200,8 @@ object NotificationChannels {
             XiaomiFocus.IslandContent(
                 headline = "解锁中",
                 ticker = "解锁中",
-                title = "正在解锁设备",
-                content = "碰一下取水，无需打开 App",
+                title = deviceName?.takeIf { it.isNotBlank() } ?: "正在解锁设备",
+                content = "正在解锁，无需打开 App",
                 baseTitle = "正在解锁",
                 baseContent = "碰一下取水，无需打开 App",
                 timeoutSeconds = 120,
@@ -167,10 +216,19 @@ object NotificationChannels {
     }
 
     @SuppressLint("MissingPermission")
+    fun notifyUnlocking(context: Context, deviceName: String?) {
+        if (!canPost(context)) return
+        runCatching {
+            NotificationManagerCompat.from(context)
+                .notify(SESSION_NOTIFICATION_ID, buildUnlocking(context, deviceName))
+        }
+    }
+
+    @SuppressLint("MissingPermission")
     fun notifyUnlockFailed(context: Context, message: String) {
         if (!canPost(context)) return
         val contentIntent = openAppIntent(context)
-        val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
+        val builder = NotificationCompat.Builder(context, WATER_SESSION)
             .setSmallIcon(R.drawable.ic_water_drop)
             .setContentTitle("解锁失败")
             .setContentText(message)
@@ -190,14 +248,14 @@ object NotificationChannels {
                 content = message,
                 baseTitle = "解锁失败",
                 baseContent = message,
-                timeoutSeconds = 60,
+                timeoutSeconds = 15,
                 done = true,
             ),
             contentIntent,
         )
         runCatching {
             NotificationManagerCompat.from(context)
-                .notify(NFC_TAP_NOTIFICATION_ID, builder.build())
+                .notify(SESSION_NOTIFICATION_ID, builder.build())
         }
     }
 
@@ -206,7 +264,7 @@ object NotificationChannels {
         if (!canPost(context)) return
         val contentIntent = openAppIntent(context)
         val official = officialPreferred(context)
-        val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
+        val builder = NotificationCompat.Builder(context, WATER_SESSION)
             .setSmallIcon(R.drawable.ic_water_drop)
             .setContentTitle("演练模式")
             .setContentText("模拟进度，未真实解锁")
@@ -234,7 +292,7 @@ object NotificationChannels {
         )
         runCatching {
             NotificationManagerCompat.from(context)
-                .notify(NFC_TAP_NOTIFICATION_ID, builder.build())
+                .notify(SESSION_NOTIFICATION_ID, builder.build())
         }
     }
 
@@ -243,7 +301,7 @@ object NotificationChannels {
         if (!canPost(context)) return
         val contentIntent = openAppIntent(context)
         val text = "$deviceName 演练完成，未真实解锁与扣费"
-        val builder = NotificationCompat.Builder(context, NFC_TAP_PROMPT)
+        val builder = NotificationCompat.Builder(context, WATER_SESSION)
             .setSmallIcon(R.drawable.ic_water_drop)
             .setContentTitle("演练完成")
             .setContentText(text)
@@ -262,7 +320,7 @@ object NotificationChannels {
                 content = text,
                 baseTitle = "演练完成",
                 baseContent = text,
-                timeoutSeconds = 60,
+                timeoutSeconds = 15,
                 progress = 100,
                 progressPoints = 3,
                 progressLabel = "演练完成",
@@ -272,7 +330,7 @@ object NotificationChannels {
         )
         runCatching {
             NotificationManagerCompat.from(context)
-                .notify(NFC_TAP_NOTIFICATION_ID, builder.build())
+                .notify(SESSION_NOTIFICATION_ID, builder.build())
         }
     }
 

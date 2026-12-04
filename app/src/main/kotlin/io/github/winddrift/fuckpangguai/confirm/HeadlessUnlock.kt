@@ -5,13 +5,11 @@ import io.github.winddrift.fuckpangguai.diagnostics.DiagSink
 import io.github.winddrift.fuckpangguai.diagnostics.NoopDiagSink
 import io.github.winddrift.fuckpangguai.diagnostics.model.DiagFlow
 import io.github.winddrift.fuckpangguai.diagnostics.model.DiagLevel
-import io.github.winddrift.fuckpangguai.net.userMessage
 import io.github.winddrift.fuckpangguai.nfc.NfcPayload
 import io.github.winddrift.fuckpangguai.nfc.NfcTagSource
 import io.github.winddrift.fuckpangguai.scan.ScanDeviceSource
 import io.github.winddrift.fuckpangguai.storage.ConfirmedDevice
 import io.github.winddrift.fuckpangguai.storage.DeviceConfigSource
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -73,20 +71,6 @@ class HeadlessUnlockController(
     suspend fun prepare(payload: NfcPayload): Prepared? {
         val device = resolveDevice(payload) ?: return null
         return Prepared(device, configStore.find(device.scan.id))
-    }
-
-    suspend fun run(payload: NfcPayload): HeadlessUnlockResult {
-        val prepared = try {
-            prepare(payload)
-        } catch (cancellation: CancellationException) {
-            throw cancellation
-        } catch (throwable: Throwable) {
-            return HeadlessUnlockResult.Failed(throwable.userMessage())
-        }
-        if (prepared == null) {
-            return HeadlessUnlockResult.Fallback("标签需要先绑定设备")
-        }
-        return runPrepared(prepared)
     }
 
     suspend fun runPrepared(prepared: Prepared): HeadlessUnlockResult {

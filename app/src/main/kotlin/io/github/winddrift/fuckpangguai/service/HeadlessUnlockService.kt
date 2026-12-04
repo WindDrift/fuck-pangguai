@@ -5,14 +5,17 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
+import io.github.winddrift.fuckpangguai.AppGraph
 import io.github.winddrift.fuckpangguai.MainActivity
 import io.github.winddrift.fuckpangguai.PangguaiApp
 import io.github.winddrift.fuckpangguai.confirm.HeadlessUnlockResult
 import io.github.winddrift.fuckpangguai.diagnostics.model.DiagFlow
 import io.github.winddrift.fuckpangguai.diagnostics.model.DiagLevel
+import io.github.winddrift.fuckpangguai.net.userMessage
 import io.github.winddrift.fuckpangguai.nfc.NfcEntryController
 import io.github.winddrift.fuckpangguai.nfc.NfcPayload
 import io.github.winddrift.fuckpangguai.nfc.NfcPayloadParser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -33,12 +36,15 @@ class HeadlessUnlockService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         NotificationChannels.ensure(this)
+        NotificationChannels.cancelNfcPrompt(this)
         ServiceCompat.startForeground(
             this,
-            NotificationChannels.NFC_TAP_NOTIFICATION_ID,
-            NotificationChannels.buildUnlocking(this),
+            NotificationChannels.SESSION_NOTIFICATION_ID,
+            NotificationChannels.buildUnlocking(this, null),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
         )
+        // startForeground 的首发通知不会立刻被路由上岛，补发一次 notify 让超级岛即时出现。
+        NotificationChannels.notifyUnlocking(this, null)
         if (job?.isActive == true) return START_NOT_STICKY
 
         val graph = (application as PangguaiApp).graph
@@ -51,11 +57,11 @@ class HeadlessUnlockService : Service() {
                 stopSelf()
                 return@launch
             }
-            when (val result = graph.headlessUnlockController.run(payload)) {
+            when (val result = unlock(graph, payload)) {
                 is HeadlessUnlockResult.Unlocked -> {
                     graph.nfcPendingStore.clear()
-                    NotificationChannels.cancelNfcPrompt(this@HeadlessUnlockService)
-                    ServiceCompat.stopForeground(this@HeadlessUnlockService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                    // 保留 4101，由 WaterSyncService 用同一 ID 接手取水通知，避免两条通知切换闪断。
+                    ServiceCompat.stopForeground(this@HeadlessUnlockService, ServiceCompat.STOP_FOREGROUND_DETACH)
                     stopSelf()
                 }
 
@@ -69,7 +75,6 @@ class HeadlessUnlockService : Service() {
                         message = result.reason,
                     )
                     graph.nfcPendingStore.clear()
-                    NotificationChannels.cancelNfcPrompt(this@HeadlessUnlockService)
                     ServiceCompat.stopForeground(this@HeadlessUnlockService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                     openApp(payload)
                     stopSelf()
@@ -90,6 +95,20 @@ class HeadlessUnlockService : Service() {
             }
         }
         return START_NOT_STICKY
+    }
+
+    /** 先解析设备再解锁，解析完成即可把设备名更新到岛上。 */
+    private suspend fun unlock(graph: AppGraph, payload: NfcPayload): HeadlessUnlockResult {
+        val prepared = try {
+            graph.headlessUnlockController.prepare(payload)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (throwable: Throwable) {
+            return HeadlessUnlockResult.Failed(throwable.userMessage())
+        }
+        if (prepared == null) return HeadlessUnlockResult.Fallback("标签需要先绑定设备")
+        NotificationChannels.notifyUnlocking(this, prepared.device.detail.name)
+        return graph.headlessUnlockController.runPrepared(prepared)
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

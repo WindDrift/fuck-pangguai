@@ -76,6 +76,7 @@ class NfcRelayActivity : ComponentActivity() {
                     graph.diagnostics.event(DiagLevel.Debug, DiagFlow.Scan, "nfc_relay_pending_active")
                     return
                 }
+                NotificationChannels.notifyIdentifying(this)
                 val prepared = try {
                     graph.headlessUnlockController.prepare(payload)
                 } catch (cancellation: CancellationException) {
@@ -90,6 +91,7 @@ class NfcRelayActivity : ComponentActivity() {
                     null
                 }
                 if (prepared == null) {
+                    NotificationChannels.cancelSessionNotification(this)
                     openDevicePage(graph, payload)
                     return
                 }
@@ -100,6 +102,7 @@ class NfcRelayActivity : ComponentActivity() {
                     startHeadlessUnlock(graph, payload)
                     return
                 }
+                NotificationChannels.cancelSessionNotification(this)
                 if (!NotificationChannels.notifyNfcPrompt(
                         this,
                         prepared.device.detail.name,
@@ -155,6 +158,7 @@ class NfcRelayActivity : ComponentActivity() {
         }.isSuccess
         if (!started) {
             graph.nfcPendingStore.clear()
+            NotificationChannels.cancelSessionNotification(this)
             openDevicePage(graph, payload)
         }
     }
