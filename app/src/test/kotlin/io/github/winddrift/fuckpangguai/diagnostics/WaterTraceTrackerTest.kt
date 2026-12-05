@@ -215,6 +215,20 @@ class WaterTraceTrackerTest {
     }
 
     @Test
+    fun `local deadline without device confirmation records failure and no settlement stage`() {
+        val trace = tracker.track(
+            baseTrace(),
+            session(phase = SessionPhase.PAY_UNKNOWN, updatedAt = 181_000, error = "接水超时")
+                .copy(releaseAfterTimeout = true),
+        )
+
+        assertEquals(StageOutcome.Failed, trace.stage(TraceStage.WaterEnd)!!.outcome)
+        assertNull(trace.stage(TraceStage.SettlePay))
+        assertEquals(TraceOutcome.Failed, trace.outcome)
+        assertEquals(181_000L, trace.endedAt)
+    }
+
+    @Test
     fun `fault during settlement still records a real settle duration`() {
         val trace = tracker.track(
             baseTrace(),

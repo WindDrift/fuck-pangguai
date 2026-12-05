@@ -169,7 +169,9 @@ fun PangguaiRoot(
     val reauthPhone by controller.reauthPhone.collectAsStateWithLifecycle()
     val accounts by controller.accounts.collectAsStateWithLifecycle()
     val activeAccount by controller.activeAccount.collectAsStateWithLifecycle()
-    val activeSession by waterSessionManager.session.collectAsStateWithLifecycle()
+    val waterSession by waterSessionManager.session.collectAsStateWithLifecycle()
+    val timeoutNotice by waterSessionManager.timeoutNotice.collectAsStateWithLifecycle()
+    val activeSession = waterSession?.takeUnless { it.releaseAfterTimeout }
     val ticketRechargeState by ticketRechargeController.state.collectAsStateWithLifecycle()
     val themeSettings by settingsStore.themeSettings
         .collectAsStateWithLifecycle(initialValue = ThemeSettings())
@@ -285,10 +287,21 @@ fun PangguaiRoot(
         }
     }
 
-    LaunchedEffect(activeSession) {
-        if (activeSession == null) {
+    LaunchedEffect(activeSession == null) {
+        if (activeSession == null) showEndSessionDialog = false
+    }
+
+    LaunchedEffect(timeoutNotice) {
+        val expired = timeoutNotice ?: return@LaunchedEffect
+        if (activeSession == null || activeSession.orderNo == expired.orderNo) {
+            secondary = null
+            tab = MainTab.Scan
+            nfcJumpSource = null
+            cameraSuppressedForNfcJump = false
             showEndSessionDialog = false
         }
+        snackbar.show(expired.error, isError = true)
+        waterSessionManager.acknowledgeTimeout(expired)
     }
 
     fun openOriginalApp() {

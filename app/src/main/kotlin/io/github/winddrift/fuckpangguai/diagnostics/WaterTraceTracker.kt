@@ -86,7 +86,7 @@ class WaterTraceTracker(
 
         val startedAt = session.waterConfirmedAt.takeIf { it > 0L } ?: session.startedAt
         val finishAt = endedAt.takeIf { it > 0L } ?: session.updatedAt
-        val failed = session.phase == SessionPhase.FAULT
+        val failed = session.phase == SessionPhase.FAULT || (session.releaseAfterTimeout && endedAt == 0L)
         val operationMs = if (session.endRequestedAt > 0L) {
             (finishAt - session.endRequestedAt).coerceAtLeast(0L)
         } else {
@@ -115,7 +115,7 @@ class WaterTraceTracker(
             session.phase == SessionPhase.SETTLING ||
             session.phase == SessionPhase.PAID ||
             session.phase == SessionPhase.FINISHED_NO_CHARGE ||
-            session.phase == SessionPhase.PAY_UNKNOWN
+            (session.phase == SessionPhase.PAY_UNKNOWN && !session.releaseAfterTimeout)
         if (!started) return trace
 
         val startedAt = session.settleStartedAt.takeIf { it > 0L } ?: session.updatedAt
@@ -170,7 +170,7 @@ class WaterTraceTracker(
         }
         val settled = trace.stage(TraceStage.SettlePay)?.takeIf { it.reached }
         val outcome = when {
-            settled == null -> if (session.phase == SessionPhase.FAULT) {
+            settled == null -> if (session.phase in SessionPhase.TERMINAL) {
                 TraceOutcome.Failed
             } else {
                 TraceOutcome.Running

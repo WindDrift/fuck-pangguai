@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         val graph = (application as PangguaiApp).graph
         graph.diagnostics.event(DiagLevel.Debug, DiagFlow.App, "foreground")
+        graph.waterSessionManager.onAppForeground()
         graph.pointsController.onAppForeground()
     }
 
