@@ -726,7 +726,7 @@ fun PangguaiRoot(
             }
             // 顶部 inset 改入列表 contentPadding：内容全高穿过顶栏，渐变带与渐进模糊才有可采样内容。
             val topInsetInPageContent = when (destination) {
-                RootDestination.Points, RootDestination.Settings,
+                RootDestination.History, RootDestination.Points, RootDestination.Settings,
                 RootDestination.NfcTags, RootDestination.RootEnhancements, is RootDestination.Tickets -> true
                 else -> false
             }
@@ -882,6 +882,7 @@ fun PangguaiRoot(
                             waterConversion = waterConversion,
                             scrollBehavior = historyScrollBehavior,
                             bottomContentPadding = mainBottomContentPadding,
+                            topContentPadding = innerPadding.calculateTopPadding(),
                         )
 
                         RootDestination.Points -> PointsScreen(

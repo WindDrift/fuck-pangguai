@@ -78,6 +78,7 @@ fun HistoryScreen(
     waterConversion: WaterConversion? = null,
     scrollBehavior: ScrollBehavior? = null,
     bottomContentPadding: Dp = 0.dp,
+    topContentPadding: Dp = 0.dp,
 ) {
     val snackbar = LocalSnackbar.current
     val scope = rememberCoroutineScope()
@@ -134,31 +135,31 @@ fun HistoryScreen(
         isRefreshing = state.loading,
         onRefresh = { controller.refresh(accountId, includeOld = true) },
         topAppBarScrollBehavior = scrollBehavior,
+        contentPadding = PaddingValues(top = topContentPadding),
         refreshTexts = listOf("下拉刷新", "松开刷新", "正在刷新…", "刷新完成"),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            HistoryFilterHeader(
-                filter = state.filter,
-                onQueryChange = controller::setQuery,
-                onOpenFilters = { showFilters = true },
-                onClearFilters = controller::clearFilters,
-                onRemoveChip = { chip ->
-                    controller.updateFilter { it.removeChip(chip) }
-                },
-            )
-
             LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .weight(1f),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,
-                    top = 8.dp,
+                    top = topContentPadding,
                     end = 16.dp,
                     bottom = 12.dp + bottomContentPadding,
                 ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
+                item(key = "filterHeader") {
+                    HistoryFilterHeader(
+                        filter = state.filter,
+                        onQueryChange = controller::setQuery,
+                        onOpenFilters = { showFilters = true },
+                        onClearFilters = controller::clearFilters,
+                        onRemoveChip = { chip ->
+                            controller.updateFilter { it.removeChip(chip) }
+                        },
+                    )
+                }
                 if (visibleRecords.isNotEmpty()) {
                     item(key = "summary") {
                         HistorySummaryCard(
