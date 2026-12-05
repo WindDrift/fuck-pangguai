@@ -182,10 +182,11 @@ class AppGraph(context: Context) {
         snapshotStore = assetSnapshotStore,
         settingsStore = settingsStore,
     )
+    val billRepository = BillRepository(api)
     val historyController = HistoryController(
         scope = scope,
         historyRepository = historyRepository,
-        billRepository = BillRepository(api),
+        billRepository = billRepository,
         diagnostics = diagnostics,
     )
     val ticketRechargeController = TicketRechargeController(
@@ -216,7 +217,7 @@ class AppGraph(context: Context) {
         context = appContext,
         scope = scope,
         store = waterSessionStore,
-        waterRepository = waterRepository,
+        historyRepository = historyRepository,
         accountStore = accountStore,
         diagnostics = diagnostics,
     )
