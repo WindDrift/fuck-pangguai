@@ -68,6 +68,7 @@ fun TicketsScreen(
     onSelectShop: (Ticket) -> Unit,
     onRecharge: (String, String) -> Unit,
     bottomContentPadding: Dp = 0.dp,
+    topContentPadding: Dp = 0.dp,
 ) {
     if (shopId.isBlank()) {
         TicketShopList(
@@ -75,6 +76,7 @@ fun TicketsScreen(
             onSelectShop = onSelectShop,
             onRecharge = onRecharge,
             bottomContentPadding = bottomContentPadding,
+            topContentPadding = topContentPadding,
         )
     } else {
         TicketLogList(
@@ -83,6 +85,7 @@ fun TicketsScreen(
             shopName = shopName,
             onRecharge = onRecharge,
             bottomContentPadding = bottomContentPadding,
+            topContentPadding = topContentPadding,
         )
     }
 }
@@ -93,6 +96,7 @@ private fun TicketShopList(
     onSelectShop: (Ticket) -> Unit,
     onRecharge: (String, String) -> Unit,
     bottomContentPadding: Dp,
+    topContentPadding: Dp = 0.dp,
 ) {
     val state by assetController.state.collectAsStateWithLifecycle()
     val colors = MiuixTheme.colorScheme
@@ -131,7 +135,7 @@ private fun TicketShopList(
             .fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp,
-            top = 12.dp,
+            top = 12.dp + topContentPadding,
             end = 16.dp,
             bottom = 12.dp + bottomContentPadding,
         ),
@@ -433,6 +437,7 @@ private fun TicketLogList(
     shopName: String,
     onRecharge: (String, String) -> Unit,
     bottomContentPadding: Dp,
+    topContentPadding: Dp = 0.dp,
 ) {
     val scope = rememberCoroutineScope()
     val colors = MiuixTheme.colorScheme
@@ -489,7 +494,7 @@ private fun TicketLogList(
             .fillMaxSize(),
         contentPadding = PaddingValues(
             start = 16.dp,
-            top = 12.dp,
+            top = 12.dp + topContentPadding,
             end = 16.dp,
             bottom = 12.dp + bottomContentPadding,
         ),

@@ -47,6 +47,7 @@ internal fun RootEnhancementsScreen(
     settingsStore: AppSettingsStore,
     scrollBehavior: ScrollBehavior,
     bottomContentPadding: Dp,
+    topContentPadding: Dp = 0.dp,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -93,7 +94,7 @@ internal fun RootEnhancementsScreen(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 12.dp + bottomContentPadding),
+        contentPadding = PaddingValues(start = 16.dp, top = 12.dp + topContentPadding, end = 16.dp, bottom = 12.dp + bottomContentPadding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {

@@ -724,13 +724,19 @@ fun PangguaiRoot(
                 RootDestination.History, RootDestination.Points, RootDestination.Settings -> floatingNavVisible
                 else -> false
             }
+            // 顶部 inset 改入列表 contentPadding：内容全高穿过顶栏，渐变带与渐进模糊才有可采样内容。
+            val topInsetInPageContent = when (destination) {
+                RootDestination.Points, RootDestination.Settings,
+                RootDestination.NfcTags, RootDestination.RootEnhancements, is RootDestination.Tickets -> true
+                else -> false
+            }
             val contentPadding = when {
                 selfManagedInsets -> PaddingValues(0.dp)
-                bottomInsetInPageContent -> PaddingValues(
+                bottomInsetInPageContent || topInsetInPageContent -> PaddingValues(
                     start = innerPadding.calculateStartPadding(layoutDirection),
-                    top = innerPadding.calculateTopPadding(),
+                    top = if (topInsetInPageContent) 0.dp else innerPadding.calculateTopPadding(),
                     end = innerPadding.calculateEndPadding(layoutDirection),
-                    bottom = 0.dp,
+                    bottom = if (bottomInsetInPageContent) 0.dp else innerPadding.calculateBottomPadding(),
                 )
                 else -> innerPadding
             }
@@ -794,6 +800,7 @@ fun PangguaiRoot(
                                 secondary = SecondaryPage.TicketRecharge(shopId, shopName)
                             },
                             bottomContentPadding = innerPadding.calculateBottomPadding(),
+                            topContentPadding = innerPadding.calculateTopPadding(),
                         )
 
                         is RootDestination.TicketRecharge -> TicketRechargeScreen(
@@ -859,12 +866,14 @@ fun PangguaiRoot(
                             },
                             scrollBehavior = nfcTagsScrollBehavior,
                             bottomContentPadding = innerPadding.calculateBottomPadding(),
+                            topContentPadding = innerPadding.calculateTopPadding(),
                         )
 
                         RootDestination.RootEnhancements -> RootEnhancementsScreen(
                             settingsStore = settingsStore,
                             scrollBehavior = rootEnhancementsScrollBehavior,
                             bottomContentPadding = innerPadding.calculateBottomPadding(),
+                            topContentPadding = innerPadding.calculateTopPadding(),
                         )
 
                         RootDestination.History -> HistoryScreen(
@@ -880,6 +889,7 @@ fun PangguaiRoot(
                             account = activeAccount,
                             scrollBehavior = pointsScrollBehavior,
                             bottomContentPadding = mainBottomContentPadding,
+                            topContentPadding = innerPadding.calculateTopPadding(),
                         )
 
                         RootDestination.Settings -> SettingsScreen(
@@ -909,6 +919,7 @@ fun PangguaiRoot(
                             },
                             scrollBehavior = settingsScrollBehavior,
                             bottomContentPadding = mainBottomContentPadding,
+                            topContentPadding = innerPadding.calculateTopPadding(),
                         )
 
                         RootDestination.Scan -> ScanScreen(

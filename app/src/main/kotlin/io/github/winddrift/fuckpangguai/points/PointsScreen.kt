@@ -58,6 +58,7 @@ fun PointsScreen(
     account: StoredAccount?,
     scrollBehavior: ScrollBehavior? = null,
     bottomContentPadding: Dp = 0.dp,
+    topContentPadding: Dp = 0.dp,
 ) {
     val context = LocalContext.current
     val state by controller.state.collectAsStateWithLifecycle()
@@ -102,7 +103,7 @@ fun PointsScreen(
             ),
         contentPadding = PaddingValues(
             start = 16.dp,
-            top = 12.dp,
+            top = 12.dp + topContentPadding,
             end = 16.dp,
             bottom = 12.dp + bottomContentPadding,
         ),

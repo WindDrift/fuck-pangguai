@@ -49,6 +49,7 @@ fun NfcTagsScreen(
     onScan: () -> Unit,
     scrollBehavior: ScrollBehavior? = null,
     bottomContentPadding: Dp = 0.dp,
+    topContentPadding: Dp = 0.dp,
 ) {
     val context = LocalContext.current
     val snackbar = LocalSnackbar.current
@@ -85,7 +86,7 @@ fun NfcTagsScreen(
             ),
         contentPadding = PaddingValues(
             start = 16.dp,
-            top = 12.dp,
+            top = 12.dp + topContentPadding,
             end = 16.dp,
             bottom = 12.dp + bottomContentPadding,
         ),
