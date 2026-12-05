@@ -113,7 +113,7 @@ NFC 标签管理已移至「设置 → 使用 → 管理 NFC 标签」，诊断�
 - 碰一下接管：`nfc_relay_direct` / `nfc_relay_notified` / `nfc_relay_notify_blocked` / `nfc_relay_needs_login` / `nfc_relay_session_active` / `nfc_relay_off` / `nfc_relay_ignored` / `nfc_relay_failed` 与 `nfc_entry_consumed`；只记模式与状态，`hasTagId` 为布尔值，不含标签 URL、标签 ID 或设备 SN。
 - 确认页 Ready/Blocked/Error、缓存来源、预绑定/补绑、unlock、msgSync 次数与同步来源、解锁加速档位、一键解锁、演练、放弃。
 - 解锁超时对账：`unlock_timeout_pending`（订单待核对）、`unlock_reconcile_adopt`（已接管）、`unlock_reconcile_adopt_deferred`（页面已离开，推迟接管）、`unlock_reconcile_give_up`（本轮放弃，记录保留）、`unlock_reconcile_blocked`（拦截重复解锁）、`unlock_reconcile_abandoned`（用户显式放弃）、`unlock_pending_expired`（对账循环中判定过期）。
-- 会话创建/恢复、每次 waterSync 摘要、出水确认、用户结束、设备结束、故障、结算决策、afterPayCreate、支付结果与终态。
+- 会话创建/恢复、设备状态摘要、出水确认、用户结束、设备结束、故障、建结算单、支付结果与终态。`auto_settlement_due` 表示两分钟自动处理，`session_deadline_reached` 表示三分钟结束本地等待，`deadline_history_save_failed` 表示待核对历史需要下次恢复时补写，`pay_query_fail` 表示支付查询失败。这些新事件不记录账单内容、凭据或原始响应。
 - 网络请求摘要：方法、路径、状态码、耗时与脱敏响应预览；核心请求成功记 Info，轮询类成功记 Debug，客户端取消记 Debug，超时与连接失败记 Warn，未知异常与 5xx 记 Error。
 - 网络事件的筛选字段：`bytes`（预览读取字节数）、`truncated=true`（预览被截断）、`canceled=true`（客户端主动取消）、`timeout=true`（超时）。
 - 未处理异常堆栈与崩溃时的当前 trace。
