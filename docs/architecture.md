@@ -214,21 +214,23 @@ flowchart LR
 
 - `UiStyle`（`ui/theme/UiStyle.kt`）分默认 / HyperOS 3 / HyperOS 4；「默认」在每次进程启动时实时判定：品牌属 Xiaomi/Redmi/POCO 且 `ro.mi.os.version.name` 以 OS4 开头指向 HyperOS 4，其余一律 HyperOS 3，判定结果不持久化。
 - HyperOS 3 使用 Miuix 普通组件；HyperOS 4 把顶栏（`GlassTopAppBar`）、悬浮底栏（`GlassNavigationBar`）与全部 Overlay 弹层换成 Glass 表面。贴底 `NavigationBar`、页面内容卡片与关于页 OS3 流体背景不随风格变化；`WindowBottomSheet`（更新提示）无 Glass 表面槽，保持普通窗口。
+- OS4 顶栏启用 `progressiveBlur`（32dp 渐进模糊 + scrim 渐变带，强度跟随滚动折叠进度）；无滚动源的页面静止时不画渐变带，滚动/过冲时才浮现，避免遮罩压住首行内容；Android 13 以下自动回退固定渐变带。
+- OS4 悬浮底栏放在 `bottomBar` 槽：胶囊以 `padding(horizontal = 24.dp)` + `widthIn(max = ContentPaddingHorizontal×2 + 80.dp×tab 数)` 约束宽度并居中（组件内部 `fillMaxWidth`，不约束会铺满全宽）；胶囊外裹全宽 17 档 smootherstep 渐变过渡带（`BottomBarBandDefaults`，透明 → surface 0.9），带高 = 胶囊实测高 + `max(20dp, 导航 inset+4dp)` 底距 + 16dp 上溢，底缘盖到屏幕最底缘含手势区；带容器自管水平 cutout insets，胶囊 `defaultWindowInsetsPadding = false`。扫码页不画过渡带（胶囊保留），贴底底栏模式无带；OS3 悬浮胶囊仍在 `floatingToolbar` 槽。
 - 「液态玻璃」开关只依赖悬浮底栏、与风格独立：OS3 下给普通悬浮胶囊加 `textureBlur` 背景采样，OS4 下控制 `GlassNavigationBar` 是否传 `backdrop`（不传则回退 `surfaceContainer` 纯色）。模糊需要 Android 13+（RuntimeShader），低版本自动回退不透明填充；清单以 `tools:overrideLibrary` 放行 miuix-blur 的 minSdk 33。
-- 背景录制层在 `PangguaiRoot`：`rememberLayerBackdrop(backgroundColor = surface)` + 内容 Box 上的 `Modifier.layerBackdrop`，仅在有采样方（OS4 风格或悬浮底栏开玻璃）时挂载；Glass 表面、弹层宿主与遮罩都在录制层之外，避免自采样。经 `LocalUiStyle`/`LocalBackdrop` 下发到各页面。
+- 背景录制层在 `PangguaiRoot`：`rememberLayerBackdrop(backgroundColor = surface)` + 内容 Box 上的 `Modifier.layerBackdrop`，仅在有采样方（OS4 风格或悬浮底栏开玻璃）时挂载；Glass 表面、渐变过渡带、弹层宿主与遮罩都在录制层之外，避免自采样。经 `LocalUiStyle`/`LocalBackdrop` 下发到各页面。
 - 弹层家族用 `rememberGlassPopup(show)` 在打开时锁定，风格切换待下次打开生效，避免出场动画中途换族；下拉偏好经 `AppDropdownPreference` 按风格选用普通/Glass 组件。
 - 已知边界：扫码页相机预览是 SurfaceView，不进录制层，玻璃表面在扫码页采样到的是页面底色而非实时画面；弹层采样不含顶栏/底栏（它们在录制层外的 Scaffold 槽位）。
 
 ## 系统栏与弹层 insets
 
 - 主窗口经 `enableEdgeToEdge()` 全面屏绘制，主题状态栏/导航栏透明；手势小白条始终可见，应用背景延伸到其后方，内容不得被小白条遮挡。
-- Miuix 的 `Scaffold`、`TopAppBar`、`GlassTopAppBar`、`NavigationBar`、`FloatingNavigationBar`、`GlassNavigationBar`、`OverlayDialog` 自带系统栏 insets 处理，不要重复叠加。
+- Miuix 的 `Scaffold`、`TopAppBar`、`GlassTopAppBar`、`NavigationBar`、`FloatingNavigationBar`、`GlassNavigationBar`、`OverlayDialog` 自带系统栏 insets 处理，不要重复叠加。例外：OS4 悬浮胶囊设 `defaultWindowInsetsPadding = false`，底部与水平 insets 改由渐变过渡带容器承担。
 - Miuix 0.9.5-rc04 的 `OverlayBottomSheet`/`WindowBottomSheet` 的 `defaultWindowInsetsPadding` 只应用 `imePadding()` 并消费 ime insets，不含导航栏；弹层内容不要再叠 `imePadding()`，叠了也恒为 0。
 - 弹层内容底部留白统一用 `Modifier.sheetBottomGap()`，取导航栏 insets 与 16dp 保底间距的较大值：键盘关闭时避开手势小白条，键盘打开后导航栏 insets 不再提供底部留白，由保底间距维持按钮与键盘的距离。只写 `navigationBarsPadding()` 会在开键盘时贴底，完全移除则会在关键盘时压到小白条下。
 - MainActivity 显式声明 `android:windowSoftInputMode="adjustResize"`：edge-to-edge 下不缩窗、只走 insets 分发。默认 adjustUnspecified 会让系统对 Compose 窗口选择 pan，窗口位移与 ime insets 叠加，造成弹层悬空在键盘上方、背后页面错位。
 - 自定义 `BottomActionBar` 同样自行 `navigationBarsPadding()`，且背景绘制在 padding 之前，使背景延伸到小白条后方。
 - 扫码、登录、免责、关于页自管 insets，跳过 Scaffold 下发的 `innerPadding`，避免重复消费。
-- 接水记录、积分、设置页在悬浮底栏模式下，以及 ROOT 增强、管理 NFC 标签、通用小票等无实体底栏的列表页，根内容区不应用底部 inset；该间距改为列表 `contentPadding`，让页面全高绘制到手势导航区后方，同时保证末项不被悬浮栏或小白条遮挡。普通实体底栏模式仍由根内容区统一避让。
+- 接水记录、积分、设置页在悬浮底栏模式下，以及 ROOT 增强、管理 NFC 标签、通用小票等无实体底栏的列表页，根内容区不应用底部 inset；该间距改为列表 `contentPadding`，让页面全高绘制到手势导航区后方，同时保证末项不被悬浮栏或小白条遮挡。OS4 悬浮模式取 `innerPadding.bottom`（含过渡带高），OS3 悬浮模式取胶囊实测高 + 4dp 槽距；扫码页 clearance 取胶囊组高度（OS4 含底距、OS3 含槽距）。普通实体底栏模式仍由根内容区统一避让。
 
 ## 相关文档
 
