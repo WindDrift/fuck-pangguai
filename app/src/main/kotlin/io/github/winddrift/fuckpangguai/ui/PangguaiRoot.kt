@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -124,6 +125,7 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassNavigationItem
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -1080,6 +1082,12 @@ private fun MainNavigationBar(
                 selectedIndex = tab.ordinal,
                 onSelect = { onTabSelected(MainTab.entries[it]) },
                 backdrop = if (liquidGlass) LocalBackdrop.current else null,
+                modifier = Modifier
+                    .padding(horizontal = 24.dp)
+                    .widthIn(
+                        max = GlassNavigationBarDefaults.ContentPaddingHorizontal * 2 +
+                            80.dp * items.size,
+                    ),
             )
         } else {
             val backdrop = LocalBackdrop.current
