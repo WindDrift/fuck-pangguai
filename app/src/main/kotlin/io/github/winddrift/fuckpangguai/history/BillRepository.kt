@@ -16,15 +16,18 @@ class BillRepository(private val api: QiekjApi) {
         return loadDetail(mapOf("orderNo" to orderNo))
     }
 
+    internal suspend fun findDetailByOrderNo(orderNo: String): BillOrderDto? =
+        fetchDetail(mapOf("orderNo" to orderNo))?.takeIf { it.id.isNotBlank() || it.orderNo.isNotBlank() }
+
     suspend fun loadDetailByOrderId(orderId: String): BillOrderDto {
         if (orderId.isBlank()) throw ApiException(-1, "订单 ID 为空")
         return loadDetail(mapOf("orderId" to orderId))
     }
 
-    suspend fun loadRecentOrders(sinceMillis: Long): List<BillOrderDto> {
+    suspend fun loadRecentOrders(sinceMillis: Long, maxPages: Int = MAX_ORDER_PAGES): List<BillOrderDto> {
         val result = mutableListOf<BillOrderDto>()
         var page = 1
-        while (page <= MAX_ORDER_PAGES) {
+        while (page <= maxPages) {
             val response = api.orderList(
                 mapOf(
                     "page" to page.toString(),
@@ -83,13 +86,17 @@ class BillRepository(private val api: QiekjApi) {
     }
 
     private suspend fun loadDetail(body: Map<String, String>): BillOrderDto {
-        val response = api.orderDetail(body)
-        requireSuccess(response.code, response.msg)
-        val data = response.data ?: throw ApiException(-1, "账单响应为空")
+        val data = fetchDetail(body) ?: throw ApiException(-1, "账单响应为空")
         if (data.id.isBlank() && data.orderNo.isBlank()) {
             throw ApiException(-1, "未找到对应账单")
         }
         return data
+    }
+
+    private suspend fun fetchDetail(body: Map<String, String>): BillOrderDto? {
+        val response = api.orderDetail(body)
+        requireSuccess(response.code, response.msg)
+        return response.data
     }
 
     private fun String.toEpochMillis(): Long? {
