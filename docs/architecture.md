@@ -216,6 +216,7 @@ flowchart LR
 - HyperOS 3 使用 Miuix 普通组件；HyperOS 4 把顶栏（`GlassTopAppBar`）、悬浮底栏（`GlassNavigationBar`）与全部 Overlay 弹层换成 Glass 表面。贴底 `NavigationBar`、页面内容卡片与关于页 OS3 流体背景不随风格变化；`WindowBottomSheet`（更新提示）无 Glass 表面槽，保持普通窗口。
 - OS4 顶栏启用 `progressiveBlur`（32dp 渐进模糊 + scrim 渐变带，强度跟随滚动折叠进度）；无滚动源的页面静止时不画渐变带，滚动/过冲时才浮现，避免遮罩压住首行内容；Android 13 以下自动回退固定渐变带。
 - OS4 悬浮底栏放在 `bottomBar` 槽：胶囊以 `padding(horizontal = 24.dp)` + `widthIn(max = ContentPaddingHorizontal×2 + 80.dp×tab 数)` 约束宽度并居中（组件内部 `fillMaxWidth`，不约束会铺满全宽）；胶囊外裹全宽 17 档 smootherstep 渐变过渡带（`BottomBarBandDefaults`，透明 → surface 0.9），带高 = 胶囊实测高 + `max(20dp, 导航 inset+4dp)` 底距 + 16dp 上溢，底缘盖到屏幕最底缘含手势区；带容器自管水平 cutout insets，胶囊 `defaultWindowInsetsPadding = false`。扫码页不画过渡带（胶囊保留），贴底底栏模式无带；OS3 悬浮胶囊仍在 `floatingToolbar` 槽。
+- 接水记录筛选头（搜索框 + 筛选按钮）为列表首项，随内容滚动、不再固定顶端；水平间距由列表 `contentPadding` 提供。
 - 「液态玻璃」开关只依赖悬浮底栏、与风格独立：OS3 下给普通悬浮胶囊加 `textureBlur` 背景采样，OS4 下控制 `GlassNavigationBar` 是否传 `backdrop`（不传则回退 `surfaceContainer` 纯色）。模糊需要 Android 13+（RuntimeShader），低版本自动回退不透明填充；清单以 `tools:overrideLibrary` 放行 miuix-blur 的 minSdk 33。
 - 背景录制层在 `PangguaiRoot`：`rememberLayerBackdrop(backgroundColor = surface)` + 内容 Box 上的 `Modifier.layerBackdrop`，仅在有采样方（OS4 风格或悬浮底栏开玻璃）时挂载；Glass 表面、渐变过渡带、弹层宿主与遮罩都在录制层之外，避免自采样。经 `LocalUiStyle`/`LocalBackdrop` 下发到各页面。
 - 弹层家族用 `rememberGlassPopup(show)` 在打开时锁定，风格切换待下次打开生效，避免出场动画中途换族；下拉偏好经 `AppDropdownPreference` 按风格选用普通/Glass 组件。
@@ -231,6 +232,7 @@ flowchart LR
 - 自定义 `BottomActionBar` 同样自行 `navigationBarsPadding()`，且背景绘制在 padding 之前，使背景延伸到小白条后方。
 - 扫码、登录、免责、关于页自管 insets，跳过 Scaffold 下发的 `innerPadding`，避免重复消费。
 - 接水记录、积分、设置页在悬浮底栏模式下，以及 ROOT 增强、管理 NFC 标签、通用小票等无实体底栏的列表页，根内容区不应用底部 inset；该间距改为列表 `contentPadding`，让页面全高绘制到手势导航区后方，同时保证末项不被悬浮栏或小白条遮挡。OS4 悬浮模式取 `innerPadding.bottom`（含过渡带高），OS3 悬浮模式取胶囊实测高 + 4dp 槽距；扫码页 clearance 取胶囊组高度（OS4 含底距、OS3 含槽距）。普通实体底栏模式仍由根内容区统一避让。
+- 顶部 inset 同样改入列表 `contentPadding`（接水记录、积分、设置、管理 NFC 标签、ROOT 增强、通用小票六个列表页）：根内容区不再应用顶部布局 padding，内容全高穿过顶栏，OS4 渐变带与渐进模糊才有可采样内容；`PullToRefresh` 指示器由其 `contentPadding` 顶距偏移。带固定子头的页面（诊断的 TabRow 与筛选芯片头）与非列表页保留顶部布局避让，无顶部过渡。
 
 ## 相关文档
 
