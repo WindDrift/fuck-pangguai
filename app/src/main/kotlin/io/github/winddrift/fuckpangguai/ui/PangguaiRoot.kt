@@ -12,19 +12,28 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -37,11 +46,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.winddrift.fuckpangguai.AppController
@@ -90,6 +101,7 @@ import io.github.winddrift.fuckpangguai.ui.animation.PageSlideSpec
 import io.github.winddrift.fuckpangguai.ui.components.AppSnackbarState
 import io.github.winddrift.fuckpangguai.ui.components.AppTopBar
 import io.github.winddrift.fuckpangguai.ui.components.BottomActionBar
+import io.github.winddrift.fuckpangguai.ui.components.BottomBarBandDefaults
 import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
 import io.github.winddrift.fuckpangguai.ui.components.LocalBackdrop
 import io.github.winddrift.fuckpangguai.ui.components.LocalSnackbar
@@ -202,6 +214,7 @@ fun PangguaiRoot(
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     var floatingNavHeightPx by remember { mutableIntStateOf(0) }
+    var glassNavBarHeightPx by remember { mutableIntStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val snackbar = remember(snackbarHostState, scope) {
@@ -544,11 +557,23 @@ fun PangguaiRoot(
         ?.ifBlank { "小票流水" }
         ?: "通用小票"
     val floatingNavVisible = (bottomBarKind as? RootBottomBar.Navigation)?.floating == true
-    val floatingNavClearance = if (floatingNavVisible && floatingNavHeightPx > 0) {
-        // Miuix 将 floatingToolbar 放在距屏幕底部 4dp 的位置。
-        with(density) { floatingNavHeightPx.toDp() + 4.dp }
-    } else {
-        0.dp
+    val glassFloatingNav = floatingNavVisible && uiStyle == UiStyle.HyperOS4
+    val ordinaryFloatingNav = floatingNavVisible && !glassFloatingNav
+    val navBottomInset = with(density) {
+        maxOf(
+            WindowInsets.navigationBars.getBottom(this),
+            WindowInsets.captionBar.getBottom(this),
+        ).toDp()
+    }
+    val glassNavBottomMargin = maxOf(20.dp, navBottomInset + 4.dp)
+    val floatingNavClearance = when {
+        glassFloatingNav && glassNavBarHeightPx > 0 ->
+            with(density) { glassNavBarHeightPx.toDp() } + glassNavBottomMargin
+        ordinaryFloatingNav && floatingNavHeightPx > 0 -> {
+            // Miuix 将 floatingToolbar 放在距屏幕底部 4dp 的位置。
+            with(density) { floatingNavHeightPx.toDp() + 4.dp }
+        }
+        else -> 0.dp
     }
     val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
     val navBlurActive = floatingNavVisible && themeSettings.liquidGlassNavBar
@@ -657,6 +682,16 @@ fun PangguaiRoot(
                                     liquidGlass = themeSettings.liquidGlassNavBar,
                                     onTabSelected = ::selectTab,
                                 )
+                            } else if (glassFloatingNav) {
+                                GlassFloatingBottomBar(
+                                    tab = tab,
+                                    liquidGlass = themeSettings.liquidGlassNavBar,
+                                    showBand = destination != RootDestination.Scan,
+                                    barHeightPx = glassNavBarHeightPx,
+                                    bottomMargin = glassNavBottomMargin,
+                                    onTabSelected = { tab = it },
+                                    onBarHeightChanged = { glassNavBarHeightPx = it },
+                                )
                             }
                         }
                     }
@@ -664,7 +699,7 @@ fun PangguaiRoot(
             },
             floatingToolbar = {
                 AnimatedVisibility(
-                    visible = floatingNavVisible,
+                    visible = ordinaryFloatingNav,
                     enter = fadeIn(PageFadeSpec) + slideInVertically(PageSlideSpec) { it / 3 },
                     exit = fadeOut(PageFadeSpec) + slideOutVertically(PageSlideSpec) { it / 3 },
                 ) {
@@ -699,10 +734,10 @@ fun PangguaiRoot(
                 )
                 else -> innerPadding
             }
-            val mainBottomContentPadding = if (floatingNavVisible) {
-                innerPadding.calculateBottomPadding() + floatingNavClearance
-            } else {
-                0.dp
+            val mainBottomContentPadding = when {
+                glassFloatingNav -> innerPadding.calculateBottomPadding()
+                ordinaryFloatingNav -> innerPadding.calculateBottomPadding() + floatingNavClearance
+                else -> 0.dp
             }
             Box(
                 modifier = Modifier
@@ -1073,46 +1108,28 @@ private fun MainNavigationBar(
     onTabSelected: (MainTab) -> Unit,
 ) {
     if (floating) {
-        if (LocalUiStyle.current == UiStyle.HyperOS4) {
-            val items = remember {
-                MainTab.entries.map { GlassNavigationItem(icon = it.icon, label = it.label) }
-            }
-            GlassNavigationBar(
-                items = items,
-                selectedIndex = tab.ordinal,
-                onSelect = { onTabSelected(MainTab.entries[it]) },
-                backdrop = if (liquidGlass) LocalBackdrop.current else null,
-                modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .widthIn(
-                        max = GlassNavigationBarDefaults.ContentPaddingHorizontal * 2 +
-                            80.dp * items.size,
-                    ),
-            )
-        } else {
-            val backdrop = LocalBackdrop.current
-            val blurActive = liquidGlass && isRuntimeShaderSupported()
-            FloatingNavigationBar(
-                modifier = if (blurActive && backdrop != null) {
-                    Modifier.textureBlur(
-                        backdrop = backdrop,
-                        shape = RoundedCornerShape(FloatingToolbarDefaults.CornerRadius),
-                    )
-                } else {
-                    Modifier
-                },
-                color = if (liquidGlass && !blurActive) MiuixTheme.colorScheme.surfaceContainer else Color.Transparent,
-                showDivider = true,
-                shadowElevation = 0.dp,
-            ) {
-                MainTab.entries.forEach { item ->
-                    FloatingNavigationBarItem(
-                        selected = tab == item,
-                        onClick = { onTabSelected(item) },
-                        icon = item.icon,
-                        label = item.label,
-                    )
-                }
+        val backdrop = LocalBackdrop.current
+        val blurActive = liquidGlass && isRuntimeShaderSupported()
+        FloatingNavigationBar(
+            modifier = if (blurActive && backdrop != null) {
+                Modifier.textureBlur(
+                    backdrop = backdrop,
+                    shape = RoundedCornerShape(FloatingToolbarDefaults.CornerRadius),
+                )
+            } else {
+                Modifier
+            },
+            color = if (liquidGlass && !blurActive) MiuixTheme.colorScheme.surfaceContainer else Color.Transparent,
+            showDivider = true,
+            shadowElevation = 0.dp,
+        ) {
+            MainTab.entries.forEach { item ->
+                FloatingNavigationBarItem(
+                    selected = tab == item,
+                    onClick = { onTabSelected(item) },
+                    icon = item.icon,
+                    label = item.label,
+                )
             }
         }
     } else {
@@ -1126,6 +1143,62 @@ private fun MainNavigationBar(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun GlassFloatingBottomBar(
+    tab: MainTab,
+    liquidGlass: Boolean,
+    showBand: Boolean,
+    barHeightPx: Int,
+    bottomMargin: Dp,
+    onTabSelected: (MainTab) -> Unit,
+    onBarHeightChanged: (Int) -> Unit,
+) {
+    val items = remember {
+        MainTab.entries.map { GlassNavigationItem(icon = it.icon, label = it.label) }
+    }
+    val surface = MiuixTheme.colorScheme.surface
+    val bandBrush = remember(surface) { BottomBarBandDefaults.bandBrush(surface) }
+    val barHeight = if (barHeightPx > 0) {
+        with(LocalDensity.current) { barHeightPx.toDp() }
+    } else {
+        GlassNavigationBarDefaults.Height
+    }
+    val bandHeight = barHeight + bottomMargin + BottomBarBandDefaults.Overhang
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (showBand) {
+                    Modifier.height(bandHeight).background(bandBrush)
+                } else {
+                    Modifier
+                },
+            )
+            .padding(bottom = bottomMargin)
+            .windowInsetsPadding(
+                WindowInsets.displayCutout
+                    .union(WindowInsets.navigationBars)
+                    .only(WindowInsetsSides.Horizontal),
+            ),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        GlassNavigationBar(
+            items = items,
+            selectedIndex = tab.ordinal,
+            onSelect = { onTabSelected(MainTab.entries[it]) },
+            backdrop = if (liquidGlass) LocalBackdrop.current else null,
+            modifier = Modifier
+                .padding(horizontal = 24.dp)
+                .widthIn(
+                    max = GlassNavigationBarDefaults.ContentPaddingHorizontal * 2 +
+                        80.dp * items.size,
+                )
+                .onSizeChanged { onBarHeightChanged(it.height) },
+            defaultWindowInsetsPadding = false,
+        )
     }
 }
 
