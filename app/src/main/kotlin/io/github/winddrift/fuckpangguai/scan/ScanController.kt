@@ -167,7 +167,7 @@ class ScanController(
             return
         }
         _state.value = ScanState.Message(
-            text = "这个标签里没有可识别的设备信息",
+            text = "这个标签里没有可识别的设备信息，请重新扫码",
             rawUrl = payload.rawUrl.takeIf { it.isNotBlank() },
         )
     }
