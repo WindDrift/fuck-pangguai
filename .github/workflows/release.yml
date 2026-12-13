@@ -26,7 +26,7 @@ jobs:
           RELEASE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          CHECKS=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_SHA}/check-runs" --paginate --jq '[.check_runs[] | select(.name == "Build verification / verify")] | sort_by(.id) | last | .conclusion // "missing"')
+          CHECKS=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_SHA}/check-runs" --paginate --jq '[.check_runs[] | select(.name == "verify" or .name == "Build verification / verify")] | sort_by(.id) | last | .conclusion // "missing"')
           if [ "$CHECKS" != "success" ]; then
             echo "::error::Build verification has not succeeded for $RELEASE_SHA"
             exit 1
