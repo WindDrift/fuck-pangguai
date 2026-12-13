@@ -30,25 +30,53 @@ class NfcRelayActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val graph = (application as PangguaiApp).graph
         lifecycleScope.launch {
-            runCatching { dispatch(graph) }
-                .onFailure {
-                    graph.diagnostics.event(
-                        DiagLevel.Error,
-                        DiagFlow.Scan,
-                        "nfc_relay_failed",
-                        message = it.message.orEmpty(),
-                    )
-                }
-            finish()
+            val dispatched = runCatching { dispatch(graph) }
+            if (dispatched.isFailure) {
+                val error = dispatched.exceptionOrNull()
+                if (error is CancellationException) throw error
+                graph.diagnostics.event(
+                    DiagLevel.Warn,
+                    DiagFlow.Scan,
+                    "nfc_relay_failed",
+                    message = error?.javaClass?.simpleName.orEmpty(),
+                )
+                showRetry(graph)
+            } else if (!isFinishing) {
+                finish()
+            }
         }
+    }
+
+    private fun showRetry(graph: AppGraph) {
+        if (isFinishing || isDestroyed) return
+        android.app.AlertDialog.Builder(this)
+            .setMessage("碰一下处理失败，请重试或重新扫码")
+            .setCancelable(false)
+            .setNegativeButton("关闭") { _, _ -> finish() }
+            .setPositiveButton("重试") { _, _ ->
+                lifecycleScope.launch {
+                    val result = runCatching { dispatch(graph) }
+                    if (result.isFailure) {
+                        val error = result.exceptionOrNull()
+                        if (error is CancellationException) throw error
+                        graph.diagnostics.event(
+                            DiagLevel.Warn,
+                            DiagFlow.Scan,
+                            "nfc_relay_retry_failed",
+                            message = error?.javaClass?.simpleName.orEmpty(),
+                        )
+                        showRetry(graph)
+                    } else if (!isFinishing) {
+                        finish()
+                    }
+                }
+            }
+            .show()
     }
 
     private suspend fun dispatch(graph: AppGraph) {
         val payload = readPayload(intent)
-        if (payload == null || !NfcHookLogic.matchesTakeoverUri(payload.rawUrl)) {
-            graph.diagnostics.event(DiagLevel.Warn, DiagFlow.Scan, "nfc_relay_ignored")
-            return
-        }
+        if (payload == null || !NfcHookLogic.matchesTakeoverUri(payload.rawUrl)) return
         when (graph.settingsStore.getNfcTakeoverMode()) {
             NfcTakeoverMode.Off -> {
                 graph.diagnostics.event(DiagLevel.Debug, DiagFlow.Scan, "nfc_relay_off")
@@ -109,13 +137,8 @@ class NfcRelayActivity : ComponentActivity() {
                         confirmButton = confirmed,
                     )
                 ) {
-                    graph.diagnostics.event(
-                        DiagLevel.Warn,
-                        DiagFlow.Scan,
-                        "nfc_relay_notify_blocked",
-                    )
                     graph.nfcPendingStore.clear()
-                    openDevicePage(graph, payload)
+                    runCatching { openDevicePage(graph, payload) }
                     return
                 }
                 graph.diagnostics.event(
