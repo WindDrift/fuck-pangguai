@@ -5,6 +5,8 @@ import io.github.winddrift.fuckpangguai.diagnostics.NoopDiagSink
 import io.github.winddrift.fuckpangguai.diagnostics.model.DiagFlow
 import io.github.winddrift.fuckpangguai.diagnostics.model.DiagLevel
 import io.github.winddrift.fuckpangguai.history.matchesKeys
+import io.github.winddrift.fuckpangguai.history.matchesOrderId
+import io.github.winddrift.fuckpangguai.history.matchesOrderNo
 import io.github.winddrift.fuckpangguai.net.dto.BillOrderDto
 import io.github.winddrift.fuckpangguai.net.dto.WaterSync
 import io.github.winddrift.fuckpangguai.net.userMessage
@@ -22,6 +24,29 @@ private const val AUTO_SETTLE_MS = 120_000L
 private const val BILL_LOOKUP_TIMEOUT_MS = 5_000L
 private const val BILL_RETRY_MS = 3_000L
 private const val RECENT_BILL_RETRY_MS = 15_000L
+
+internal fun sessionDeadlineReached(
+    session: WaterSession,
+    nowWall: Long,
+    nowElapsed: Long,
+    currentBootCount: Int,
+): Boolean? = sessionAgeMillis(session, nowWall, nowElapsed, currentBootCount)
+    ?.let { it >= WATER_SESSION_TIMEOUT_MS }
+
+internal fun sessionAgeMillis(
+    session: WaterSession,
+    nowWall: Long,
+    nowElapsed: Long,
+    currentBootCount: Int,
+): Long? {
+    if (currentBootCount < 0 || session.bootCount < 0) return null
+    if (currentBootCount == session.bootCount) {
+        val age = nowElapsed - session.startedElapsedRealtime
+        return age.takeIf { it >= 0L }
+    }
+    val age = nowWall - session.startedAt
+    return age.takeIf { it >= 0L }
+}
 
 internal fun WaterSession.timedOut(now: Long): WaterSession = copy(
     phase = SessionPhase.PAY_UNKNOWN,
@@ -43,6 +68,8 @@ internal class WaterSessionRunner(
     private val onUpdate: suspend (WaterSession) -> Unit,
     private val clock: () -> Long,
     private val elapsedRealtime: () -> Long,
+    private val loadBillById: suspend (String) -> BillOrderDto? = { null },
+    private val bootCount: () -> Int = { -1 },
     private val diagnostics: DiagSink = NoopDiagSink,
 ) {
     private var session = initial
@@ -55,7 +82,10 @@ internal class WaterSessionRunner(
 
     suspend fun run(): WaterSession {
         val startElapsed = elapsedRealtime()
-        val ageAtStart = (clock() - session.startedAt).coerceAtLeast(0L)
+        val ageAtStart = sessionAgeMillis(session, clock(), startElapsed, bootCount())
+            ?: return session.timedOut(clock()).copy(
+                error = "无法确认接水会话时钟基准，请到原 App 核对账单",
+            )
         fun remaining(limit: Long): Long = limit - ageAtStart - (elapsedRealtime() - startElapsed)
 
         return withTimeoutOrNull(remaining(WATER_SESSION_TIMEOUT_MS)) {
@@ -328,10 +358,33 @@ internal class WaterSessionRunner(
     private suspend fun reconcileBill(checkRecent: Boolean = false): BillLookup {
         val settlementKeys = listOf(session.identify, session.payOrderNo, session.payOrderId).map(String::trim)
             .filter { it.isNotBlank() }.toSet()
-        val keys = listOf(session.payOrderNo, session.orderNo, session.identify).map(String::trim)
+        val orderNumbers = listOf(session.payOrderNo, session.orderNo, session.identify).map(String::trim)
             .filter { it.isNotBlank() }.distinct()
+        val keys = orderNumbers
         var settlementBill: BillOrderDto? = null
         var everyKeyChecked = true
+        if (session.payOrderId.isNotBlank()) {
+            val byId = try {
+                withTimeoutOrNull(BILL_LOOKUP_TIMEOUT_MS) { Result.success(loadBillById(session.payOrderId)) }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                null
+            }
+            if (byId == null) {
+                everyKeyChecked = false
+            } else {
+                val detail = byId.getOrThrow()
+                if (detail != null) {
+                    if (!detail.matchesOrderId(session.payOrderId)) {
+                        everyKeyChecked = false
+                    } else {
+                        if (detail.isPaid()) return BillLookup(detail, verifiedNoSettlementBill = false)
+                        if (detail.matchesKeys(settlementKeys)) settlementBill = detail
+                    }
+                }
+            }
+        }
         for (key in keys) {
             val result = try {
                 withTimeoutOrNull(BILL_LOOKUP_TIMEOUT_MS) { Result.success(loadBill(key)) }
@@ -345,7 +398,7 @@ internal class WaterSessionRunner(
                 continue
             }
             val matching = result.getOrThrow() ?: continue
-            if (!matching.matchesKeys(setOf(key))) {
+            if (!matching.matchesOrderNo(key)) {
                 everyKeyChecked = false
                 continue
             }
@@ -363,8 +416,11 @@ internal class WaterSessionRunner(
             if (recent == null) {
                 everyKeyChecked = false
             } else {
-                val candidateKeys = keys.toSet() + settlementKeys
-                val matching = recent.filter { it.matchesKeys(candidateKeys) }
+                val candidateKeys = keys.toSet() + session.payOrderId.trim().takeIf { it.isNotBlank() }
+                val matching = recent.filter { bill ->
+                    (bill.orderNo.isNotBlank() && bill.orderNo in candidateKeys) ||
+                        (bill.id.isNotBlank() && bill.id in candidateKeys)
+                }
                 matching.firstOrNull { it.isPaid() }?.let { return BillLookup(it, verifiedNoSettlementBill = false) }
                 if (settlementBill == null) settlementBill = matching.firstOrNull { it.matchesKeys(settlementKeys) }
             }

@@ -1,6 +1,8 @@
 package io.github.winddrift.fuckpangguai.water
 
 import android.content.Context
+import android.os.SystemClock
+import android.provider.Settings
 import io.github.winddrift.fuckpangguai.account.AccountStore
 import io.github.winddrift.fuckpangguai.confirm.UnlockSession
 import io.github.winddrift.fuckpangguai.diagnostics.DiagSink
@@ -48,7 +50,20 @@ class WaterSessionManager(
             releaseTimedOut(session)
         } else {
             val now = System.currentTimeMillis()
-            if (session.phase !in SessionPhase.ACTIVE || now - session.startedAt < WATER_SESSION_TIMEOUT_MS) return false
+            if (session.phase !in SessionPhase.ACTIVE) return false
+            val expired = sessionDeadlineReached(
+                session = session,
+                nowWall = now,
+                nowElapsed = SystemClock.elapsedRealtime(),
+                currentBootCount = currentBootCount(),
+            )
+            if (expired == null) {
+                releaseTimedOut(session.timedOut(now).copy(
+                    error = "无法确认接水会话时钟基准，请到原 App 核对账单",
+                ), stopRunningService = true)
+                return true
+            }
+            if (!expired) return false
             releaseTimedOut(session.timedOut(now), stopRunningService = true)
         }
         return true
@@ -102,13 +117,20 @@ class WaterSessionManager(
         }
     }
 
+    private fun currentBootCount(): Int = runCatching {
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, -1)
+    }.getOrDefault(-1)
+
     internal fun acknowledgeTimeout(session: WaterSession) {
         _timeoutNotice.compareAndSet(session, null)
     }
 
     fun start(unlocked: UnlockSession) {
         scope.launch {
-            val session = unlocked.toWaterSession(accountStore.activeLocalId().orEmpty())
+            val session = unlocked.toWaterSession(accountStore.activeLocalId().orEmpty()).copy(
+                startedElapsedRealtime = SystemClock.elapsedRealtime(),
+                bootCount = currentBootCount(),
+            )
             timeoutLock.withLock { store.save(session) }
             diagnostics.event(
                 DiagLevel.Info,

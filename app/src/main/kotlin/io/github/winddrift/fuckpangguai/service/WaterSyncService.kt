@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.SystemClock
+import android.provider.Settings
 import androidx.annotation.RequiresApi
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -19,7 +20,6 @@ import io.github.winddrift.fuckpangguai.diagnostics.model.WaterTrace
 import io.github.winddrift.fuckpangguai.history.BillRepository
 import io.github.winddrift.fuckpangguai.history.HistoryRepository
 import io.github.winddrift.fuckpangguai.water.SessionPhase
-import io.github.winddrift.fuckpangguai.water.WATER_SESSION_TIMEOUT_MS
 import io.github.winddrift.fuckpangguai.water.WaterConversion
 import io.github.winddrift.fuckpangguai.water.WaterRepository
 import io.github.winddrift.fuckpangguai.water.WaterSession
@@ -27,6 +27,7 @@ import io.github.winddrift.fuckpangguai.water.WaterSessionManager
 import io.github.winddrift.fuckpangguai.water.WaterSessionRunner
 import io.github.winddrift.fuckpangguai.water.WaterSessionStore
 import io.github.winddrift.fuckpangguai.water.timedOut
+import io.github.winddrift.fuckpangguai.water.sessionDeadlineReached
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -105,8 +106,21 @@ class WaterSyncService : Service() {
             when {
                 session.releaseAfterTimeout -> finish(session)
                 session.phase !in SessionPhase.ACTIVE -> stopSelf(latestStartId)
-                System.currentTimeMillis() - session.startedAt >= WATER_SESSION_TIMEOUT_MS -> {
-                    finish(session.timedOut(System.currentTimeMillis()))
+                sessionDeadlineReached(
+                    session,
+                    System.currentTimeMillis(),
+                    SystemClock.elapsedRealtime(),
+                    currentBootCount(),
+                ) == true -> finish(session.timedOut(System.currentTimeMillis()))
+                sessionDeadlineReached(
+                    session,
+                    System.currentTimeMillis(),
+                    SystemClock.elapsedRealtime(),
+                    currentBootCount(),
+                ) == null -> {
+                    finish(session.timedOut(System.currentTimeMillis()).copy(
+                        error = "无法确认接水会话时钟基准，请到原 App 核对账单",
+                    ))
                 }
                 else -> {
                     val prepared = withTimeoutOrNull(TRACE_RESTORE_TIMEOUT_MS) { prepareTrace(session) } ?: session
@@ -118,6 +132,8 @@ class WaterSyncService : Service() {
                         onUpdate = ::save,
                         clock = System::currentTimeMillis,
                         elapsedRealtime = SystemClock::elapsedRealtime,
+                        loadBillById = billRepository::findDetailByOrderId,
+                        bootCount = ::currentBootCount,
                         diagnostics = diagnostics,
                     )
                     runner = polling
@@ -209,6 +225,10 @@ class WaterSyncService : Service() {
             }
         }
     }
+
+    private fun currentBootCount(): Int = runCatching {
+        Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1)
+    }.getOrDefault(-1)
 
     private fun startForegroundCompat(session: WaterSession?) {
         val notification = NotificationChannels.build(this, session, conversion = waterConversion)

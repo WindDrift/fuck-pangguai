@@ -33,6 +33,8 @@ data class WaterSession(
     /** 结算终态落定时间；0 表示尚未落定（旧记录反序列化后保持 0）。 */
     val settleEndedAt: Long = 0L,
     val releaseAfterTimeout: Boolean = false,
+    val startedElapsedRealtime: Long = 0L,
+    val bootCount: Int = -1,
 )
 
 object SessionPhase {

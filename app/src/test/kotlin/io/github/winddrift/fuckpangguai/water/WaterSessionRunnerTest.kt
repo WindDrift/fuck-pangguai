@@ -294,6 +294,51 @@ class WaterSessionRunnerTest {
     }
 
     @Test
+    fun `settlement order id alone can confirm the paid bill without payment requests`() = runTest {
+        val water = FakeWater()
+        val initial = session().copy(
+            phase = SessionPhase.SETTLING,
+            settleAttempted = true,
+            payOrderId = "settlement-id",
+        )
+        var idLookups = 0
+        val outcome = runner(
+            initial,
+            water,
+            billById = { id ->
+                idLookups++
+                BillOrderDto(id = id, orderStatus = 2)
+            },
+        ).run()
+
+        assertEquals(SessionPhase.PAID, outcome.phase)
+        assertEquals(1, idLookups)
+        assertTrue(water.calls.isEmpty())
+    }
+
+    @Test
+    fun `wall clock changes cannot move same boot session deadline`() {
+        val original = session()
+        assertEquals(
+            false,
+            sessionDeadlineReached(original, original.startedAt + WATER_SESSION_TIMEOUT_MS + 10_000, 179_999, 1),
+        )
+        assertEquals(
+            true,
+            sessionDeadlineReached(original, original.startedAt - 86_400_000, 180_000, 1),
+        )
+    }
+
+    @Test
+    fun `restored session uses wall clock across boot and preserves unknown on negative age`() {
+        val original = session()
+        assertEquals(false, sessionDeadlineReached(original, original.startedAt + 179_999, 50, 2))
+        assertEquals(true, sessionDeadlineReached(original, original.startedAt + 180_000, 50, 2))
+        assertEquals(null, sessionDeadlineReached(original, original.startedAt - 1, 50, 2))
+        assertEquals(null, sessionDeadlineReached(original.copy(bootCount = -1), original.startedAt + 200_000, 50, 2))
+    }
+
+    @Test
     fun `restoring a very old session only releases it locally`() = runTest {
         advanceTimeBy(1_217L * 60_000L)
         val water = FakeWater()
@@ -309,6 +354,7 @@ class WaterSessionRunnerTest {
         water: FakeWater,
         bill: suspend (String) -> BillOrderDto? = { null },
         recentBills: suspend (Long) -> List<BillOrderDto> = { emptyList() },
+        billById: suspend (String) -> BillOrderDto? = { null },
         update: suspend (WaterSession) -> Unit = {},
     ) = WaterSessionRunner(
         initial = initial,
@@ -318,6 +364,8 @@ class WaterSessionRunnerTest {
         onUpdate = update,
         clock = { initial.startedAt + testScheduler.currentTime },
         elapsedRealtime = { testScheduler.currentTime },
+        loadBillById = billById,
+        bootCount = { 1 },
     )
 
     private fun session(deviceCanEnd: Boolean = true) = WaterSession(
@@ -329,6 +377,8 @@ class WaterSessionRunnerTest {
         msgId = "msg",
         supportAppUserFinish = deviceCanEnd,
         startedAt = 1_700_000_000_000L,
+        startedElapsedRealtime = 0L,
+        bootCount = 1,
         accountId = "account",
     )
 
