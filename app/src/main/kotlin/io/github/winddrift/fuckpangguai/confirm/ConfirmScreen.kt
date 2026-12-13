@@ -60,7 +60,7 @@ fun ConfirmScreen(
     onAbandonPendingUnlock: () -> Unit = {},
 ) {
     val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission(),
+        ActivityResultContracts.RequestMultiplePermissions(),
     ) {
         onRetryLocation()
     }
@@ -91,11 +91,16 @@ fun ConfirmScreen(
                 ScrollColumn {
                     StatusCard(
                         title = "需要定位权限",
-                        message = "解锁请求需要携带经纬度并参与风控签名。请允许定位；本应用不会在后台定位。",
+                        message = "定位用于避免胖乖生活风控拦截和解锁失败。允许大致位置即可继续；本应用不会在后台定位。",
                     )
                     Button(
                         onClick = {
-                            permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                            permissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                                ),
+                            )
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColorsPrimary(),
