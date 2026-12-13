@@ -5,9 +5,10 @@ on:
   push:
     tags:
       - "v*"
-  workflow_dispatch:
 
 permissions:
+  actions: read
+  checks: read
   contents: write
 
 concurrency:
@@ -15,7 +16,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  verify-commit:
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful checks for tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          CHECKS=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${RELEASE_SHA}/check-runs" --paginate --jq '[.check_runs[] | select(.name == "Build verification / verify")] | sort_by(.id) | last | .conclusion // "missing"')
+          if [ "$CHECKS" != "success" ]; then
+            echo "::error::Build verification has not succeeded for $RELEASE_SHA"
+            exit 1
+          fi
+
   release:
+    needs: verify-commit
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

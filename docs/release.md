@@ -52,7 +52,7 @@
 
 ## CI 发布
 
-仓库的 [Release 工作流](../.github/workflows/release.yml) 在推送 `v*` 标签时执行，也可以在 Actions 页面手动触发。
+仓库的 [Release 工作流](../.github/workflows/release.yml) 只在推送 `v*` 标签时执行，并要求该提交的 `Build verification / verify` 检查已成功。[构建产物工作流](../.github/workflows/build.yml) 在推送主分支或手动触发时只生成 artifact，不创建 Release。
 
 需要在仓库 Settings → Secrets and variables → Actions 中配置：
 
@@ -74,7 +74,7 @@
 3. 使用 `apksigner` 校验两个 APK，并比较证书 SHA-256。
 4. 使用 `aapt2` 校验两者同包名、同 versionCode，且 diagnostic 的 versionName 为 `<versionName>-diagnostic`。
 5. 将 APK 命名为 `fuck-pangguai-<versionName>.apk` 与 `fuck-pangguai-<versionName>-diagnostic.apk`，上传同名（去掉 `.apk`）的 artifact，内含双 APK、`mapping.txt` 与 `mapping-diagnostic.txt`。
-6. 标签触发时创建 GitHub Release 并用自动生成的正文，正文末尾追加“诊断包”说明；手动触发只上传 artifact。
+6. 创建 GitHub Release 并用自动生成的正文，正文末尾追加“诊断包”说明。
 
 ### 诊断包
 
