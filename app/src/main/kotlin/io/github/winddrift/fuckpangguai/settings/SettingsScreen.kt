@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,6 +67,7 @@ fun SettingsScreen(
     onLogout: (Boolean) -> Unit,
     onHistoryImported: () -> Unit,
     scrollBehavior: ScrollBehavior? = null,
+    listState: LazyListState = rememberLazyListState(),
     bottomContentPadding: Dp = 0.dp,
     topContentPadding: Dp = 0.dp,
 ) {
@@ -219,6 +222,7 @@ fun SettingsScreen(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .then(

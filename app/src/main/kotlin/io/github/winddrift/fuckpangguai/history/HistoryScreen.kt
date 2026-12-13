@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -77,6 +79,7 @@ fun HistoryScreen(
     accountId: String?,
     waterConversion: WaterConversion? = null,
     scrollBehavior: ScrollBehavior? = null,
+    listState: LazyListState = rememberLazyListState(),
     bottomContentPadding: Dp = 0.dp,
     topContentPadding: Dp = 0.dp,
 ) {
@@ -119,8 +122,16 @@ fun HistoryScreen(
         state.pendingBillCount > 0 ||
         (state.records.isNotEmpty() && state.error != null)
 
+    var previousFilter by remember { mutableStateOf(state.filter) }
+
     LaunchedEffect(accountId) {
         controller.refresh(accountId)
+    }
+    LaunchedEffect(state.filter) {
+        if (previousFilter != state.filter) {
+            listState.scrollToItem(0)
+            previousFilter = state.filter
+        }
     }
 
     LaunchedEffect(selectedId) {
@@ -140,6 +151,7 @@ fun HistoryScreen(
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
                     start = 16.dp,

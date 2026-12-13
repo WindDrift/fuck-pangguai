@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +59,7 @@ fun PointsScreen(
     controller: PointsController,
     account: StoredAccount?,
     scrollBehavior: ScrollBehavior? = null,
+    listState: LazyListState = rememberLazyListState(),
     bottomContentPadding: Dp = 0.dp,
     topContentPadding: Dp = 0.dp,
 ) {
@@ -92,6 +95,7 @@ fun PointsScreen(
     }
 
     LazyColumn(
+        state = listState,
         modifier = Modifier
             .fillMaxSize()
             .then(
@@ -196,10 +200,10 @@ fun PointsScreen(
                         KeyValueRow("验证码", "${last.captchaBlocked} 次")
                     }
                 }
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.Start,
                 ) {
                     Text(
                         text = if (state.autoEnabled) {
@@ -207,7 +211,6 @@ fun PointsScreen(
                         } else {
                             "自动运行已关闭；可随时手动运行一次。"
                         },
-                        modifier = Modifier.weight(1f),
                         style = MiuixTheme.textStyles.body2,
                         color = colors.onSurfaceSecondary,
                     )
@@ -383,10 +386,10 @@ private fun SignInCard(
 ) {
     val colors = MiuixTheme.colorScheme
     SectionCard(title = "签到") {
-        Row(
+        Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.Start,
         ) {
             Text(
                 text = when (state) {

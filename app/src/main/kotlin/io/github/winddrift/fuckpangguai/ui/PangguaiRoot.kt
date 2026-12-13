@@ -13,6 +13,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +45,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -188,8 +191,10 @@ fun PangguaiRoot(
     val nfcEntry by nfcEntryController.entry.collectAsStateWithLifecycle()
     var cameraSessionStarted by rememberSaveable { mutableStateOf(false) }
 
-    var tab by rememberSaveable { mutableStateOf(MainTab.Scan) }
-    var secondary by remember { mutableStateOf<SecondaryPage?>(null) }
+    var tab by remember { mutableStateOf(MainTab.Scan) }
+    var secondary by rememberSaveable(stateSaver = SecondaryPageSaver) {
+        mutableStateOf<SecondaryPage?>(null)
+    }
     var nfcJumpSource by remember { mutableStateOf<NfcJumpSource?>(null) }
     var cameraSuppressedForNfcJump by remember { mutableStateOf(false) }
     var showEndSessionDialog by remember { mutableStateOf(false) }
@@ -207,6 +212,9 @@ fun PangguaiRoot(
     }
     val confirmState by confirmStateFlow.collectAsStateWithLifecycle()
 
+    val historyListState = rememberLazyListState()
+    val pointsListState = rememberLazyListState()
+    val settingsListState = rememberLazyListState()
     val historyScrollBehavior = MiuixScrollBehavior()
     val pointsScrollBehavior = MiuixScrollBehavior()
     val settingsScrollBehavior = MiuixScrollBehavior()
@@ -431,30 +439,6 @@ fun PangguaiRoot(
     LaunchedEffect(destination) {
         if (destination !is RootDestination.Scan) {
             cameraSuppressedForNfcJump = false
-        }
-        if (destination !is RootDestination.History) {
-            historyScrollBehavior.state.heightOffset = 0f
-            historyScrollBehavior.state.contentOffset = 0f
-        }
-        if (destination !is RootDestination.Points) {
-            pointsScrollBehavior.state.heightOffset = 0f
-            pointsScrollBehavior.state.contentOffset = 0f
-        }
-        if (destination !is RootDestination.Settings) {
-            settingsScrollBehavior.state.heightOffset = 0f
-            settingsScrollBehavior.state.contentOffset = 0f
-        }
-        if (destination != RootDestination.Debug) {
-            debugScrollBehavior.state.heightOffset = 0f
-            debugScrollBehavior.state.contentOffset = 0f
-        }
-        if (destination != RootDestination.NfcTags) {
-            nfcTagsScrollBehavior.state.heightOffset = 0f
-            nfcTagsScrollBehavior.state.contentOffset = 0f
-        }
-        if (destination != RootDestination.RootEnhancements) {
-            rootEnhancementsScrollBehavior.state.heightOffset = 0f
-            rootEnhancementsScrollBehavior.state.contentOffset = 0f
         }
     }
 
@@ -891,6 +875,7 @@ fun PangguaiRoot(
 
                         RootDestination.History -> HistoryScreen(
                             controller = historyController,
+                            listState = historyListState,
                             accountId = activeAccount?.localId,
                             waterConversion = waterConversion,
                             scrollBehavior = historyScrollBehavior,
@@ -901,6 +886,7 @@ fun PangguaiRoot(
                         RootDestination.Points -> PointsScreen(
                             controller = pointsController,
                             account = activeAccount,
+                            listState = pointsListState,
                             scrollBehavior = pointsScrollBehavior,
                             bottomContentPadding = mainBottomContentPadding,
                             topContentPadding = innerPadding.calculateTopPadding(),
@@ -908,6 +894,7 @@ fun PangguaiRoot(
 
                         RootDestination.Settings -> SettingsScreen(
                             settingsStore = settingsStore,
+                            listState = settingsListState,
                             historyRepository = historyRepository,
                             assetController = assetController,
                             accounts = accounts,
@@ -982,6 +969,28 @@ fun PangguaiRoot(
         }
     }
 }
+
+internal fun saveableSecondaryPage(page: SecondaryPage?): String = when (page) {
+    SecondaryPage.About -> "about"
+    SecondaryPage.NfcTags -> "nfc-tags"
+    SecondaryPage.RootEnhancements -> "root-enhancements"
+    is SecondaryPage.Debug -> if (page.backToAbout) "debug-about" else "debug"
+    else -> ""
+}
+
+internal fun restoreableSecondaryPage(value: String): SecondaryPage? = when (value) {
+    "about" -> SecondaryPage.About
+    "nfc-tags" -> SecondaryPage.NfcTags
+    "root-enhancements" -> SecondaryPage.RootEnhancements
+    "debug-about" -> SecondaryPage.Debug(backToAbout = true)
+    "debug" -> SecondaryPage.Debug()
+    else -> null
+}
+
+private val SecondaryPageSaver = Saver<SecondaryPage?, String>(
+    save = { page -> saveableSecondaryPage(page) },
+    restore = { value -> restoreableSecondaryPage(value) },
+)
 
 private sealed interface RootDestination {
     val contentKey: Any

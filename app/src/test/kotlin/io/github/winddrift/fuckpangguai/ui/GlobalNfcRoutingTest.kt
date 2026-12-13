@@ -35,6 +35,29 @@ class GlobalNfcRoutingTest {
     }
 
     @Test
+    fun `saves safe static pages but discards transient pages`() {
+        assertEquals("about", saveableSecondaryPage(SecondaryPage.About))
+        assertEquals("nfc-tags", saveableSecondaryPage(SecondaryPage.NfcTags))
+        assertEquals("root-enhancements", saveableSecondaryPage(SecondaryPage.RootEnhancements))
+        assertEquals("debug-about", saveableSecondaryPage(SecondaryPage.Debug(backToAbout = true)))
+        assertEquals("debug", saveableSecondaryPage(SecondaryPage.Debug()))
+        assertEquals("", saveableSecondaryPage(SecondaryPage.Confirm(device())))
+        assertEquals("", saveableSecondaryPage(SecondaryPage.AccountAccess(AuthTarget.AddAccount)))
+        assertEquals("", saveableSecondaryPage(SecondaryPage.TicketRecharge("shop-1", "一店")))
+    }
+
+    @Test
+    fun `restores only safe static pages`() {
+        assertEquals(SecondaryPage.About, restoreableSecondaryPage("about"))
+        assertEquals(SecondaryPage.NfcTags, restoreableSecondaryPage("nfc-tags"))
+        assertEquals(SecondaryPage.RootEnhancements, restoreableSecondaryPage("root-enhancements"))
+        assertEquals(SecondaryPage.Debug(backToAbout = true), restoreableSecondaryPage("debug-about"))
+        assertEquals(SecondaryPage.Debug(), restoreableSecondaryPage("debug"))
+        assertNull(restoreableSecondaryPage(""))
+        assertNull(restoreableSecondaryPage("unknown"))
+    }
+
+    @Test
     fun `ignores tags while water session is active`() {
         assertEquals(
             GlobalNfcIgnoreReason.SessionActive,
