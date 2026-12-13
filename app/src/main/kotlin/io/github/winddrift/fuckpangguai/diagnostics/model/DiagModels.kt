@@ -34,6 +34,7 @@ data class DiagEvent(
     val message: String = "",
     val traceId: String = "",
     val fields: Map<String, String> = emptyMap(),
+    val appVersion: String = "",
 )
 
 @Serializable
@@ -99,6 +100,7 @@ data class WaterTrace(
     val error: String = "",
     val waterDurationMs: Long = 0L,
     val endOperationMs: Long = 0L,
+    val appVersion: String = "",
 ) {
     val totalDurationMs: Long
         get() = ((if (endedAt > 0L) endedAt else updatedAt) - startedAt).coerceAtLeast(0L)

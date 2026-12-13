@@ -1,5 +1,8 @@
 package io.github.winddrift.fuckpangguai.diagnostics
 
+import io.github.winddrift.fuckpangguai.diagnostics.model.DiagEvent
+import io.github.winddrift.fuckpangguai.diagnostics.model.DiagFlow
+import io.github.winddrift.fuckpangguai.diagnostics.model.DiagLevel
 import io.github.winddrift.fuckpangguai.diagnostics.model.TraceOutcome
 import io.github.winddrift.fuckpangguai.diagnostics.model.WaterTrace
 import org.junit.Assert.assertEquals
@@ -49,6 +52,32 @@ class CrashReportTest {
         assertEquals("", entry.traceId)
         assertEquals(null, entry.trace)
         assertTrue(entry.stack.isNotBlank())
+    }
+
+    @Test
+    fun `version filter selects matching diagnostic records`() {
+        val snapshot = DiagnosticsSnapshot(
+            events = listOf(
+                DiagEvent("e1", 1L, DiagLevel.Info, DiagFlow.App, "one", appVersion = "1.0"),
+                DiagEvent("e2", 2L, DiagLevel.Info, DiagFlow.App, "two", appVersion = "2.0"),
+            ),
+            traces = listOf(trace.copy(appVersion = "1.0"), trace.copy(traceId = "other", appVersion = "2.0")),
+            crashes = listOf(
+                io.github.winddrift.fuckpangguai.diagnostics.model.CrashEntry(
+                    "c1", 1L, "main", "error", "stack", appVersion = "1.0",
+                ),
+                io.github.winddrift.fuckpangguai.diagnostics.model.CrashEntry(
+                    "c2", 2L, "main", "error", "stack", appVersion = "2.0",
+                ),
+            ),
+        )
+
+        val filtered = snapshot.filterByAppVersion("1.0")
+
+        assertEquals(listOf("e1"), filtered.events.map { it.id })
+        assertEquals(listOf("trace-crash"), filtered.traces.map { it.traceId })
+        assertEquals(listOf("c1"), filtered.crashes.map { it.id })
+        assertEquals(snapshot, snapshot.filterByAppVersion(null))
     }
 
     @Test

@@ -7,6 +7,9 @@ import io.github.winddrift.fuckpangguai.diagnostics.model.EventFilter
 import io.github.winddrift.fuckpangguai.diagnostics.model.TraceFilter
 import io.github.winddrift.fuckpangguai.diagnostics.model.applyFilter
 import io.github.winddrift.fuckpangguai.diagnostics.model.computeTraceStats
+import io.github.winddrift.fuckpangguai.diagnostics.model.CrashEntry
+import io.github.winddrift.fuckpangguai.diagnostics.model.DiagEvent
+import io.github.winddrift.fuckpangguai.diagnostics.model.WaterTrace
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +39,13 @@ class DiagnosticsController(
     private val _exporting = MutableStateFlow(false)
     val exporting = _exporting.asStateFlow()
 
+    private val _exportVersion = MutableStateFlow<String?>(null)
+    val exportVersion = _exportVersion.asStateFlow()
+
+    fun setExportVersion(version: String?) {
+        _exportVersion.value = version?.takeIf(String::isNotBlank)
+    }
+
     fun updateEventFilter(transform: (EventFilter) -> EventFilter) {
         _eventFilter.update(transform)
     }
@@ -60,7 +70,10 @@ class DiagnosticsController(
         _traceFilter.value = TraceFilter(deviceQuery = traceId)
     }
 
-    suspend fun setLoggingEnabled(enabled: Boolean) = settingsStore.setEnabled(enabled)
+    suspend fun setLoggingEnabled(enabled: Boolean) {
+        settingsStore.setEnabled(enabled)
+        if (!enabled) diagnostics.clearCrashes()
+    }
 
     suspend fun setRetentionDays(days: Int) {
         settingsStore.setRetentionDays(days)
@@ -89,16 +102,21 @@ class DiagnosticsController(
             runCatching {
                 val snapshot = diagnostics.snapshot()
                 val now = System.currentTimeMillis()
-                val filteredTraces = snapshot.traces.applyFilter(traceFilter.value, now)
+                val version = exportVersion.value
+                val selected = snapshot.filterByAppVersion(version)
+                val events = selected.events
+                val traces = selected.traces
+                val crashes = selected.crashes
+                val filteredTraces = traces.applyFilter(traceFilter.value, now)
                 val input = DiagExportInput(
                     generatedAt = now,
-                    appVersion = diagnostics.appVersionName,
+                    appVersion = version ?: diagnostics.appVersionName,
                     buildType = diagnostics.appBuildType,
                     settings = diagnostics.settings.value,
-                    events = snapshot.events,
-                    traces = snapshot.traces,
-                    crashes = snapshot.crashes,
-                    stats = computeTraceStats(snapshot.traces),
+                    events = events,
+                    traces = traces,
+                    crashes = crashes,
+                    stats = computeTraceStats(traces),
                     filterDescription = filterDescription(),
                     filteredStats = computeTraceStats(filteredTraces),
                 )

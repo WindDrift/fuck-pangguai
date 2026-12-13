@@ -40,7 +40,7 @@ class CrashRecorder(
             id = "$at-${sequence.incrementAndGet()}",
             at = at,
             threadName = thread.name.take(128),
-            exception = error.toString().take(MAX_EXCEPTION_LENGTH),
+            exception = exceptionChain(error),
             stack = stackTrace(error),
             traceId = trace?.traceId.orEmpty(),
             trace = trace,
@@ -49,15 +49,33 @@ class CrashRecorder(
         )
     }
 
+    private fun exceptionChain(error: Throwable): String = buildString {
+        val seen = java.util.Collections.newSetFromMap(
+            java.util.IdentityHashMap<Throwable, Boolean>(),
+        )
+        var current: Throwable? = error
+        var depth = 0
+        while (current != null && seen.add(current) && depth < MAX_CAUSE_DEPTH) {
+            if (isNotEmpty()) append(" <- ")
+            append(current.javaClass.name)
+            current.message?.takeIf(String::isNotBlank)?.let {
+                append(": ").append(it.take(MAX_MESSAGE_LENGTH))
+            }
+            current = current.cause
+            depth += 1
+        }
+    }.take(MAX_EXCEPTION_LENGTH)
+
     private fun stackTrace(error: Throwable): String {
         val writer = StringWriter()
         PrintWriter(writer).use { error.printStackTrace(it) }
-        return writer.toString()
-            .take(MAX_STACK_CHARS)
+        return writer.toString().take(MAX_STACK_CHARS)
     }
 
     private companion object {
-        const val MAX_STACK_CHARS = 16 * 1024
-        const val MAX_EXCEPTION_LENGTH = 512
+        const val MAX_CAUSE_DEPTH = 32
+        const val MAX_MESSAGE_LENGTH = 2_048
+        const val MAX_EXCEPTION_LENGTH = 16 * 1024
+        const val MAX_STACK_CHARS = 128 * 1024
     }
 }

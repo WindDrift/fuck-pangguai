@@ -28,6 +28,15 @@ data class DiagnosticsSnapshot(
     val crashes: List<CrashEntry>,
 )
 
+internal fun DiagnosticsSnapshot.filterByAppVersion(version: String?): DiagnosticsSnapshot {
+    if (version.isNullOrBlank()) return this
+    return copy(
+        events = events.filter { it.appVersion == version },
+        traces = traces.filter { it.appVersion == version },
+        crashes = crashes.filter { it.appVersion == version },
+    )
+}
+
 data class DiagStorageStats(
     val eventCount: Int,
     val traceCount: Int,
@@ -123,6 +132,7 @@ class Diagnostics(
                 message = message.take(MAX_TEXT_LENGTH),
                 traceId = traceId,
                 fields = sanitizeFields(fields),
+                appVersion = appVersion,
             ),
         )
     }
@@ -281,13 +291,14 @@ class Diagnostics(
             level = DiagLevel.Error,
             flow = DiagFlow.Crash,
             name = "crash",
-            message = entry.exception.take(MAX_TEXT_LENGTH),
+            message = entry.exception,
             traceId = entry.traceId,
             fields = mapOf(
-                "thread" to entry.threadName.take(MAX_TEXT_LENGTH),
+                "thread" to entry.threadName,
                 "version" to entry.appVersion,
                 "buildType" to entry.buildType,
             ),
+            appVersion = entry.appVersion,
         )
         writer.submitCrashSync(entry, event)
         _recentCrashes.value = (listOf(entry) + _recentCrashes.value).take(MAX_CRASHES)
@@ -295,6 +306,11 @@ class Diagnostics(
 
     fun flushAsync() {
         scope.launch { writer.flush() }
+    }
+
+    suspend fun clearCrashes() = withContext(Dispatchers.IO) {
+        store.clearCrashes()
+        _recentCrashes.value = emptyList()
     }
 
     suspend fun clear() {
@@ -354,6 +370,7 @@ class Diagnostics(
         goodsId = trace.goodsId.take(MAX_NAME_LENGTH),
         source = trace.source.take(MAX_NAME_LENGTH),
         error = trace.error.take(MAX_TEXT_LENGTH),
+        appVersion = trace.appVersion.ifBlank { appVersion },
         stages = trace.stages.map { record ->
             record.copy(
                 error = record.error.take(MAX_TEXT_LENGTH),
@@ -364,10 +381,11 @@ class Diagnostics(
 
     private fun sanitizeFields(fields: Map<String, String>): Map<String, String> =
         fields.entries
+            .filter { (key, _) -> key in ALLOWED_FIELD_KEYS }
             .take(MAX_FIELDS)
             .associate { (key, value) ->
                 val limit = if (key == PREVIEW_KEY) previewLimit else MAX_TEXT_LENGTH
-                key.take(MAX_NAME_LENGTH) to value.take(limit)
+                key to value.take(limit)
             }
 
     private fun capFields(
@@ -404,6 +422,19 @@ class Diagnostics(
         const val MAX_TEXT_LENGTH = 512
         const val MAX_FIELDS = 40
         const val PREVIEW_KEY = "preview"
+        val ALLOWED_FIELD_KEYS = setOf(
+            "accountId", "acceleration", "attempt", "attempts", "buildType", "category",
+            "channel", "channelMethod", "confirmed", "count", "deviceId", "deviceName",
+            "durationMs", "dryRun", "errorCode", "errorKind", "flow", "fromCache",
+            "goodsId", "granted", "hasSecondary", "hasTagId", "history", "integralTotal",
+            "isTimeout", "keepRecords", "kind", "localId", "locationPhase", "method",
+            "mode", "name", "oneTap", "orderNo", "outcome", "paid", "pending",
+            "pendingAgeMs", "phase", "polls", "preview", "probes", "reason", "reconcileProbes",
+            "result", "silent", "skus", "source", "sourceKey", "sourceTab", "status",
+            "supportAppUserFinish", "syncPolls", "syncSource", "tasks", "thread", "version",
+            "waitedMs", "wasActive", "waterEnd", "waterSync", "workStatus", "channels",
+            "unlockCallMs", "usePoints", "acceleration", "skuId", "shopId", "durationMs",
+        )
         const val STALE_TRACE_MS = 10 * 60_000L
         const val RECOVERY_TRACE_LIMIT = 500
         const val MAX_CRASHES = 20

@@ -64,6 +64,7 @@ import io.github.winddrift.fuckpangguai.net.dto.GoodsDetail
 import io.github.winddrift.fuckpangguai.scan.ScanController
 import io.github.winddrift.fuckpangguai.scan.ScanState
 import io.github.winddrift.fuckpangguai.storage.AppSettingsStore
+import io.github.winddrift.fuckpangguai.ui.components.AppDropdownPreference
 import io.github.winddrift.fuckpangguai.ui.components.AppIcons
 import io.github.winddrift.fuckpangguai.ui.components.ChoiceChip
 import io.github.winddrift.fuckpangguai.ui.components.ConfirmDialog
@@ -133,6 +134,7 @@ fun DebugScreen(
     val traceFilter by diagnosticsController.traceFilter.collectAsStateWithLifecycle()
     val storageStats by diagnosticsController.storageStats.collectAsStateWithLifecycle()
     val exporting by diagnosticsController.exporting.collectAsStateWithLifecycle()
+    val exportVersion by diagnosticsController.exportVersion.collectAsStateWithLifecycle()
     val scanState by scanController.state.collectAsStateWithLifecycle()
 
     var tab by rememberSaveable { mutableIntStateOf(DebugTab.Overview.ordinal) }
@@ -225,6 +227,7 @@ fun DebugScreen(
             DebugTab.Overview -> OverviewTab(
                 settingsEnabled = settings.enabled,
                 stats = storageStats,
+                exportVersion = exportVersion,
                 traces = traces,
                 crashes = crashes,
                 scanState = scanState,
@@ -273,6 +276,11 @@ fun DebugScreen(
 
             DebugTab.Settings -> SettingsTab(
                 settings = settings,
+                events = events,
+                traces = traces,
+                crashes = crashes,
+                exportVersion = exportVersion,
+                onExportVersionChange = diagnosticsController::setExportVersion,
                 dryRun = dryRun,
                 exporting = exporting,
                 onToggleLogging = { enabled ->
@@ -324,6 +332,7 @@ fun DebugScreen(
 private fun OverviewTab(
     settingsEnabled: Boolean,
     stats: io.github.winddrift.fuckpangguai.diagnostics.DiagStorageStats?,
+    exportVersion: String?,
     traces: List<WaterTrace>,
     crashes: List<CrashEntry>,
     scanState: ScanState,
@@ -361,8 +370,17 @@ private fun OverviewTab(
                     checked = settingsEnabled,
                     onCheckedChange = onToggleLogging,
                     title = "记录关键事件",
-                    summary = "关闭后停止写入，已有日志仍会保留；重新开启后继续记录",
+                    summary = "关闭后停止写入，已有日志仍会保留；崩溃仍会单独记录",
                 )
+                if (!settingsEnabled) {
+                    PreferenceDivider()
+                    Text(
+                        text = "普通诊断日志已关闭，但未处理崩溃仍会保留完整堆栈与关联 trace。清空诊断日志会一并删除崩溃记录。",
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                    )
+                }
                 PreferenceDivider()
                 BasicComponent(
                     title = "存储占用",
@@ -1215,6 +1233,11 @@ private fun TraceCard(
 @Composable
 private fun SettingsTab(
     settings: io.github.winddrift.fuckpangguai.diagnostics.DiagSettings,
+    events: List<DiagEvent>,
+    traces: List<WaterTrace>,
+    crashes: List<CrashEntry>,
+    exportVersion: String?,
+    onExportVersionChange: (String?) -> Unit,
     dryRun: Boolean,
     exporting: Boolean,
     onToggleLogging: (Boolean) -> Unit,
@@ -1235,12 +1258,37 @@ private fun SettingsTab(
     ) {
         item {
             PreferenceGroup(title = "记录") {
+                val versions = remember(events, traces, crashes) {
+                    (events.map { it.appVersion } + traces.map { it.appVersion } + crashes.map { it.appVersion })
+                        .filter { it.isNotBlank() }
+                        .distinct()
+                        .sortedDescending()
+                }
+                AppDropdownPreference(
+                    items = listOf("全部版本") + versions,
+                    selectedIndex = exportVersion?.let(versions::indexOf)?.takeIf { it >= 0 }?.plus(1) ?: 0,
+                    title = "导出版本",
+                    summary = exportVersion ?: "导出全部版本的日志",
+                    onSelectedIndexChange = { index ->
+                        onExportVersionChange(versions.getOrNull(index - 1))
+                    },
+                )
+                PreferenceDivider()
                 SwitchPreference(
                     checked = settings.enabled,
                     onCheckedChange = onToggleLogging,
                     title = "记录关键事件",
                     summary = "Release/诊断构建默认开启；关闭后停止写入",
                 )
+                if (!settings.enabled) {
+                    PreferenceDivider()
+                    Text(
+                        text = "普通诊断日志已关闭，但未处理崩溃仍会保留完整堆栈与关联 trace。清空诊断日志会一并删除崩溃记录。",
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        style = MiuixTheme.textStyles.footnote1,
+                        color = MiuixTheme.colorScheme.onSurfaceSecondary,
+                    )
+                }
                 PreferenceDivider()
                 ArrowPreference(
                     title = "保留天数",

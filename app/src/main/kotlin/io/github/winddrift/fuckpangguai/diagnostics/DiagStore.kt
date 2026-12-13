@@ -93,6 +93,11 @@ class DiagStore(
     }
 
     @Synchronized
+    fun clearCrashes() {
+        crashesDir.deleteRecursively()
+    }
+
+    @Synchronized
     fun clear() {
         root.deleteRecursively()
     }
