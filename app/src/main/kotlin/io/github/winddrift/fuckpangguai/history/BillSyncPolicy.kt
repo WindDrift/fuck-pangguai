@@ -46,5 +46,11 @@ internal fun HistoryRecord.shouldSyncBill(now: Long, includeOld: Boolean): Boole
 internal fun BillOrderDto.matchesKeys(keys: Set<String>): Boolean =
     (id.isNotBlank() && id in keys) || (orderNo.isNotBlank() && orderNo in keys)
 
+internal fun BillOrderDto.matchesOrderNo(orderNo: String): Boolean =
+    orderNo.isNotBlank() && this.orderNo == orderNo
+
+internal fun BillOrderDto.matchesOrderId(orderId: String): Boolean =
+    orderId.isNotBlank() && id == orderId
+
 internal fun TicketLog.matchesOrder(keys: Set<String>): Boolean =
     type != 100 && orderNo.isNotBlank() && orderNo in keys

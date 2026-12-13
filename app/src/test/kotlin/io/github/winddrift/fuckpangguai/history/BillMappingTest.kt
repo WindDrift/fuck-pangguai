@@ -13,6 +13,17 @@ import org.junit.Test
 class BillMappingTest {
 
     @Test
+    fun `detail identities only match their requested key type`() {
+        val bill = BillOrderDto(id = "bill-id", orderNo = "bill-no")
+
+        assertTrue(bill.matchesOrderNo("bill-no"))
+        assertFalse(bill.matchesOrderNo("bill-id"))
+        assertTrue(bill.matchesOrderId("bill-id"))
+        assertFalse(bill.matchesOrderId("bill-no"))
+        assertFalse(bill.matchesOrderNo("other"))
+    }
+
+    @Test
     fun `official paid amount subtracts payment discount`() {
         assertEquals("1.30", officialPaidAmount("1.50", "0.20"))
         assertEquals("1.50", officialPaidAmount("1.50", "0"))

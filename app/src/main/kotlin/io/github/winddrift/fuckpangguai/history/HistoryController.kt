@@ -402,16 +402,24 @@ class HistoryController(
         fallbackError: String?,
         allowFallback: Boolean,
     ): BillResolution {
-        val keys = record.billCandidateKeys().toSet()
+        val candidateKeys = record.billCandidateKeys()
+        val orderNumberKeys = listOf(record.payOrderNo, record.identify, record.orderNo)
+            .map(String::trim)
+            .filter { it.isNotBlank() && !it.startsWith("local-") }
+            .distinct()
+        val orderIdKeys = listOf(record.payOrderId.trim()).filter { it.isNotBlank() }
         var lastMessage = ""
         var networkFailure = false
 
         suspend fun fetchByOrderNo(orderNo: String): BillResolution.Matched? {
             if (orderNo.isBlank()) return null
             return try {
-                BillResolution.Matched(
-                    billRepository.loadDetailByOrderNo(orderNo).toBillInfo(System.currentTimeMillis()),
-                )
+                val detail = billRepository.loadDetailByOrderNo(orderNo)
+                if (detail.orderNo != orderNo) {
+                    lastMessage = "账单订单号与请求不一致"
+                    return null
+                }
+                BillResolution.Matched(detail.toBillInfo(System.currentTimeMillis()))
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {
@@ -424,9 +432,12 @@ class HistoryController(
         suspend fun fetchByOrderId(orderId: String): BillResolution.Matched? {
             if (orderId.isBlank()) return null
             return try {
-                BillResolution.Matched(
-                    billRepository.loadDetailByOrderId(orderId).toBillInfo(System.currentTimeMillis()),
-                )
+                val detail = billRepository.loadDetailByOrderId(orderId)
+                if (detail.id != orderId) {
+                    lastMessage = "账单 ID 与请求不一致"
+                    return null
+                }
+                BillResolution.Matched(detail.toBillInfo(System.currentTimeMillis()))
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Throwable) {
@@ -440,18 +451,14 @@ class HistoryController(
         val payOrderNo = record.payOrderNo.trim()
         val identify = record.identify.trim()
         val unlockOrderNo = record.orderNo.trim()
-        val orderNumbers = buildList {
-            when {
-                payOrderNo.isNotBlank() -> add(payOrderNo)
-                identify.isNotBlank() -> add(identify)
-                unlockOrderNo.isNotBlank() -> add(unlockOrderNo)
-            }
-        }
+        val orderNumbers = listOf(payOrderNo, identify, unlockOrderNo)
+            .filter { it.isNotBlank() }
+            .distinct()
         for (orderNo in orderNumbers) {
             fetchByOrderNo(orderNo)?.let { return it }
         }
-        if (record.payOrderId.isNotBlank()) {
-            fetchByOrderId(record.payOrderId)?.let { return it }
+        for (orderId in orderIdKeys) {
+            fetchByOrderId(orderId)?.let { return it }
         }
 
         var orders = recentOrders
@@ -468,10 +475,10 @@ class HistoryController(
         }
 
         if (orders != null) {
-            val order = orders.firstOrNull { it.matchesKeys(keys) }
+            val order = orders.firstOrNull { it.matchesKeys(candidateKeys.toSet()) }
             if (order != null) {
-                fetchByOrderId(order.id)?.let { return it }
                 fetchByOrderNo(order.orderNo)?.let { return it }
+                fetchByOrderId(order.id)?.let { return it }
             }
         }
 

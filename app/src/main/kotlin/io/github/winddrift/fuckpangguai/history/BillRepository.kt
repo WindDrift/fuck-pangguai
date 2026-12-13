@@ -17,7 +17,10 @@ class BillRepository(private val api: QiekjApi) {
     }
 
     internal suspend fun findDetailByOrderNo(orderNo: String): BillOrderDto? =
-        fetchDetail(mapOf("orderNo" to orderNo))?.takeIf { it.id.isNotBlank() || it.orderNo.isNotBlank() }
+        fetchDetail(mapOf("orderNo" to orderNo))?.takeIf { it.orderNo == orderNo }
+
+    internal suspend fun findDetailByOrderId(orderId: String): BillOrderDto? =
+        fetchDetail(mapOf("orderId" to orderId))?.takeIf { it.id == orderId }
 
     suspend fun loadDetailByOrderId(orderId: String): BillOrderDto {
         if (orderId.isBlank()) throw ApiException(-1, "订单 ID 为空")
