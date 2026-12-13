@@ -11,7 +11,7 @@
 | Gradle | 使用仓库自带 Wrapper |
 | minSdk | 31（Android 12） |
 | compileSdk / targetSdk | 37.2 / 37 |
-| Kotlin / AGP | 2.4.21 / 9.5.1 |
+| Kotlin / AGP | [版本目录](../gradle/libs.versions.toml) / 9.5.1 |
 
 设置 `JAVA_HOME` 指向 JDK 21，并确保 Android SDK 路径可用。可以在根目录 `local.properties` 写入：
 
@@ -77,7 +77,7 @@ Windows 使用 `gradlew.bat` 加相同任务。
 - 诊断：`app/build/outputs/apk/diagnostic/app-diagnostic.apk`
 - 未配置签名时：`app/build/outputs/apk/release/app-release-unsigned.apk`（diagnostic 同理）
 
-Release 与 diagnostic 默认开启 R8 与资源压缩。缺少签名配置不会阻止构建，只会产出未签名包；CI 发布会严格要求正式签名。
+Release 与 diagnostic 默认开启 R8 与资源压缩。缺少签名配置不会阻止构建，只会产出未签名包；CI 发布会严格要求正式签名。主分支自动构建及手动触发的构建工作流只生成构建产物，不创建 Release；发布仅由 tag 工作流执行。
 
 ### 诊断构建
 
@@ -97,6 +97,8 @@ Release 与 diagnostic 默认开启 R8 与资源压缩。缺少签名配置不�
 ./gradlew :app:lintDebug
 ```
 
+Pull Request 与主分支 push 会运行单元测试、lint、Debug 构建及无签名凭据的 diagnostic 编译；在 GitHub 分支保护规则中将 `Build verification / verify` 设为必需检查后，这些检查作为合并门禁。tag 发布只接受同一提交的 `Build verification / verify` 检查成功后继续。
+
 全部单元测试均为 JVM 测试，不依赖真机。涉及相机、NFC、定位、前台服务和支付的路径需要真机验证，见[测试与验收](testing.md)。
 
 常用组合：
@@ -109,7 +111,7 @@ Release 与 diagnostic 默认开启 R8 与资源压缩。缺少签名配置不�
 
 ## 依赖说明
 
-- UI 使用 Miuix `0.9.5-beta02`，依赖 Compose 1.13（BOM 2026.11.01），要求 compileSdk 37.2。
+- UI 使用 [版本目录](../gradle/libs.versions.toml) 中的 Miuix 版本，依赖 Compose 1.13（BOM 2026.11.01），要求 compileSdk 37.2。
 - 依赖从 Maven Central 与 Google Maven 解析，不需要 GitHub Packages 凭据。
 - 网络层使用 OkHttp、Retrofit 与 kotlinx.serialization；相机使用 CameraX，二维码解码使用 ZXing。
 - 通用小票充值使用支付宝官方 SDK `com.alipay.sdk:alipaysdk-android:15.8.35`，从 Maven Central 解析。该 SDK 为闭源 AAR，会增加 APK 体积；其许可与再分发条件以支付宝官方声明为准。

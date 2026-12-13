@@ -8,9 +8,9 @@
 
 | 领域 | 选型 |
 | --- | --- |
-| 语言 | Kotlin 2.4.21 |
-| 构建 | AGP 9.5.1、Gradle Wrapper、JDK 21、compileSdk 37.2 |
-| UI | Jetpack Compose（BOM 2026.11.01）、Miuix 0.9.5-beta02 |
+| 语言 | Kotlin 2.5.0 |
+| 构建 | AGP 9.5.1、Gradle Wrapper、JDK 21、compileSdk 37.2、targetSdk 37 |
+| UI | Jetpack Compose（BOM 2026.11.01）、Miuix 0.9.5-rc04 |
 | 网络 | OkHttp 4.12.0、Retrofit 2.11.0、kotlinx.serialization 1.9.0 |
 | 异步 | Kotlin Coroutines 1.10.2 |
 | 本地存储 | DataStore Preferences 1.3.0、SQLite |
@@ -118,8 +118,8 @@ flowchart LR
 - `WaterSessionManager` 维护当前会话，并负责启动/结束前台服务。
 - `Diagnostics` 是应用级诊断 facade：所有构建默认记录关键事件；`ScanController`、`ConfirmController`、`WaterSyncService` 与网络拦截器通过 `DiagSink` 写入同一 trace。`DiagWriter` 单协程异步落盘并维护内存列表，`DiagStore` 按天 NDJSON 存储、按天数与总字节清理，`DiagnosticsController` 提供筛选、统计、导出与设置给诊断页。
 - 会话阶段、支付结果和错误信息集中保存在 `WaterSession`，避免多个页面各自推断。
-- 接水状态、结束请求、建结算单及支付查询共享自接水开始计的 3 分钟上限；2 分钟时仍未完成设备结束则先按原订单只读核账，必要时对支持的设备自动发送一次结束请求。重启沿用已保存的起点和已发请求标记，不重复提交结束或结算。
-- 到达 3 分钟仍未知时，停止本地等待并保留待核对历史，释放扫码入口，不视为服务端关单。没有确认设备结束时间的超时记录不参与平均流速统计。
+- 接水状态、结束请求、建结算单及支付查询共享自接水开始计的 3 分钟上限；同一设备启动周期使用单调经过时间，跨启动恢复仅使用非负墙钟年龄，缺少启动基准或墙钟倒退时保守进入支付未知。2 分钟时仍未完成设备结束则先按原订单只读核账，必要时对支持的设备自动发送一次结束请求。重启沿用已保存的起点和已发请求标记，不重复提交结束或结算。
+- 结算响应提供订单 ID 时优先通过只读详情按 ID 核账，并校验响应 ID；订单号详情必须返回相同订单号。到达 3 分钟仍未知时，停止本地等待并保留待核对历史，释放扫码入口，不视为服务端关单。没有确认设备结束时间的超时记录不参与平均流速统计。
 
 ## 多账号与资产
 
