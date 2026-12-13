@@ -17,6 +17,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -223,11 +224,12 @@ fun ScanScreen(
         manualText.clearText()
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(CameraOverlayColors.PreviewBackground),
     ) {
+        val compactLayout = maxHeight < 620.dp
         if (cameraState != null) {
             QrCameraPreview(
                 cameraState = cameraState,
@@ -299,6 +301,7 @@ fun ScanScreen(
                 nfc = nfc,
                 onScan = { requestCameraStart() },
                 modifier = Modifier.align(Alignment.Center),
+                compact = compactLayout,
             )
         }
 
@@ -307,13 +310,13 @@ fun ScanScreen(
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(
-                    start = 24.dp,
-                    top = 20.dp,
-                    end = 24.dp,
-                    bottom = 20.dp + bottomContentPadding,
+                    start = 16.dp,
+                    top = if (compactLayout) 8.dp else 20.dp,
+                    end = 16.dp,
+                    bottom = (if (compactLayout) 8.dp else 20.dp) + bottomContentPadding,
                 ),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compactLayout) 8.dp else 16.dp),
         ) {
             if (nfc != NfcAvailability.Unsupported) {
                 NfcHintPill(
@@ -453,8 +456,6 @@ private fun ScanHeader(
                     text = "对准设备上的二维码，或碰一碰 NFC 标签",
                     style = MiuixTheme.textStyles.footnote1,
                     color = CameraOverlayColors.SecondaryText,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (showUpdate) {
@@ -544,11 +545,12 @@ private fun ScanIdleCenter(
     nfc: NfcAvailability,
     onScan: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     Column(
-        modifier = modifier.padding(horizontal = 32.dp, vertical = 96.dp),
+        modifier = modifier.padding(horizontal = 24.dp, vertical = if (compact) 56.dp else 96.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 14.dp),
     ) {
         Icon(
             imageVector = if (nfc == NfcAvailability.Enabled) {
@@ -557,7 +559,7 @@ private fun ScanIdleCenter(
                 AppIcons.Scan
             },
             contentDescription = null,
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier.size(if (compact) 48.dp else 64.dp),
             tint = CameraOverlayColors.FrameAccent,
         )
         if (nfc == NfcAvailability.Enabled) {
