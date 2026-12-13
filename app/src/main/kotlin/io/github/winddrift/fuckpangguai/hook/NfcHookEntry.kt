@@ -13,7 +13,7 @@ import io.github.libxposed.api.XposedInterface
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface
 import java.util.ArrayDeque
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 在 com.android.nfc 进程内把饮水机「碰一下」标签的 AAR 目标改写为本 App。
@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * tryNdef + checkForAar 组合。所有异常与不确定状态都回退原生分发（支付宝）。
  */
 class NfcHookEntry : XposedModule() {
-    private val installed = AtomicBoolean(false)
+    private val installedStages = AtomicInteger(0)
 
     @Volatile
     private var processName: String? = null
@@ -53,16 +53,45 @@ class NfcHookEntry : XposedModule() {
     override fun onPackageReady(param: XposedModuleInterface.PackageReadyParam) {
         if (param.packageName != TARGET_PACKAGE) return
         if (processName != TARGET_PACKAGE) return
-        if (!installed.compareAndSet(false, true)) return
+        val stagesAtStart = installedStages.get()
+        if (isReady(stagesAtStart)) return
         runCatching {
+            log(Log.INFO, TAG, "event=hook_install_started stages=$stagesAtStart")
             val dispatcher = param.classLoader.loadClass(DISPATCHER_CLASS)
-            captureDispatcherContext(dispatcher)
-            if (installPrimary(dispatcher)) return@runCatching
-            log(Log.WARN, TAG, "event=primary_hook_missing fallback=$CHECK_AAR_METHOD")
-            if (installFallback(dispatcher)) return@runCatching
-            log(Log.ERROR, TAG, "event=hook_unavailable target=$DISPATCHER_CLASS")
+            if (installedStages.get() and CONTEXT_HOOK_INSTALLED == 0) {
+                val contextInstalled = runCatching { captureDispatcherContext(dispatcher) }
+                    .onFailure { log(Log.ERROR, TAG, "event=context_hook_install_failed", it) }
+                    .getOrDefault(false)
+                if (contextInstalled) installedStages.getAndUpdate { it or CONTEXT_HOOK_INSTALLED }
+                else log(Log.WARN, TAG, "event=context_hook_missing target=$DISPATCHER_CLASS")
+            }
+            if (installedStages.get() and PRIMARY_HOOK_INSTALLED == 0 &&
+                !hasFallbackHook(installedStages.get())
+            ) {
+                val primaryInstalled = runCatching { installPrimary(dispatcher) }
+                    .onFailure { log(Log.ERROR, TAG, "event=primary_hook_install_failed", it) }
+                    .getOrDefault(false)
+                if (primaryInstalled) {
+                    installedStages.getAndUpdate { it or PRIMARY_HOOK_INSTALLED }
+                } else {
+                    log(Log.WARN, TAG, "event=primary_hook_missing fallback=$CHECK_AAR_METHOD")
+                    val fallbackStages = runCatching { installFallback(dispatcher) }
+                        .onFailure { log(Log.ERROR, TAG, "event=fallback_hook_install_failed", it) }
+                        .getOrDefault(0)
+                    if (fallbackStages != 0) installedStages.getAndUpdate { it or fallbackStages }
+                    if (hasFallbackHook(installedStages.get())) {
+                        installedStages.getAndUpdate { it or FALLBACK_ACTIVE }
+                    }
+                }
+            }
+            val result = installedStages.get()
+            log(
+                if (isReady(result)) Log.INFO else Log.WARN,
+                TAG,
+                "event=hook_install_finished stages=$result missing=${missingStages(result)}",
+            )
         }.onFailure {
-            log(Log.ERROR, TAG, "event=hook_install_failed", it)
+            log(Log.ERROR, TAG, "event=hook_install_attempt_failed", it)
         }
     }
 
@@ -89,55 +118,62 @@ class NfcHookEntry : XposedModule() {
         return true
     }
 
-    private fun installFallback(clazz: Class<*>): Boolean {
+    private fun installFallback(clazz: Class<*>): Int {
         val checkForAar = clazz.declaredMethods.firstOrNull { candidate ->
             candidate.name == CHECK_AAR_METHOD && candidate.parameterTypes.size == 1
-        } ?: return false
+        } ?: return 0
         val tryNdef = clazz.declaredMethods.firstOrNull { candidate ->
             candidate.name == TRY_NDEF_METHOD &&
                 candidate.parameterTypes.size == 2 &&
                 candidate.parameterTypes[1] == NdefMessage::class.java
-        } ?: return false
+        } ?: return 0
 
         checkForAar.isAccessible = true
         tryNdef.isAccessible = true
 
-        hook(tryNdef)
-            .setId("nfc_try_ndef_scope")
-            .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
-            .intercept { chain ->
-                val stack = uriStack.get()
-                stack.addLast(urisOf(chain.getArg(1) as? NdefMessage))
-                try {
-                    chain.proceed()
-                } finally {
-                    stack.pollLast()
-                }
-            }
-
-        hook(checkForAar)
-            .setId("nfc_check_for_aar")
-            .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
-            .intercept { chain ->
-                val original = chain.proceed()
-                val current = uriStack.get().peekLast()
-                val takeOver = current != null && runCatching { decideWithUris(current) }
-                    .getOrElse {
-                        log(Log.ERROR, TAG, "event=fallback_decide_failed", it)
-                        false
+        var installed = 0
+        if (installedStages.get() and FALLBACK_SCOPE_HOOK_INSTALLED == 0) {
+            hook(tryNdef)
+                .setId("nfc_try_ndef_scope")
+                .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
+                .intercept { chain ->
+                    val stack = uriStack.get()
+                    stack.addLast(urisOf(chain.getArg(1) as? NdefMessage))
+                    try {
+                        chain.proceed()
+                    } finally {
+                        stack.pollLast()
                     }
-                if (takeOver && original == ALIPAY_PACKAGE) OUR_PACKAGE else original
-            }
+                }
+            installed = installed or FALLBACK_SCOPE_HOOK_INSTALLED
+            log(Log.INFO, TAG, "event=hook_installed target=$TRY_NDEF_METHOD")
+        }
 
-        log(Log.INFO, TAG, "event=hook_installed target=$CHECK_AAR_METHOD")
-        return true
+        if (installedStages.get() and FALLBACK_AAR_HOOK_INSTALLED == 0) {
+            hook(checkForAar)
+                .setId("nfc_check_for_aar")
+                .setExceptionMode(XposedInterface.ExceptionMode.DEFAULT)
+                .intercept { chain ->
+                    val original = chain.proceed()
+                    val current = uriStack.get().peekLast()
+                    val takeOver = current != null && runCatching { decideWithUris(current) }
+                        .getOrElse {
+                            log(Log.ERROR, TAG, "event=fallback_decide_failed", it)
+                            false
+                        }
+                    if (takeOver && original == ALIPAY_PACKAGE) OUR_PACKAGE else original
+                }
+            installed = installed or FALLBACK_AAR_HOOK_INSTALLED
+            log(Log.INFO, TAG, "event=hook_installed target=$CHECK_AAR_METHOD")
+        }
+        return installed
     }
 
-    private fun captureDispatcherContext(clazz: Class<*>) {
+    private fun captureDispatcherContext(clazz: Class<*>): Boolean {
         val constructor = clazz.declaredConstructors.firstOrNull { candidate ->
             candidate.parameterTypes.isNotEmpty() &&
                 candidate.parameterTypes[0] == Context::class.java
-        } ?: return
+        } ?: return false
         constructor.isAccessible = true
         hook(constructor)
             .setId("nfc_dispatcher_context")
@@ -147,6 +183,7 @@ class NfcHookEntry : XposedModule() {
                 chain.proceed()
             }
         log(Log.INFO, TAG, "event=context_hook_installed")
+        return true
     }
 
     private fun decide(message: NdefMessage?): Boolean =
@@ -222,5 +259,29 @@ class NfcHookEntry : XposedModule() {
         const val ALIPAY_PACKAGE = "com.eg.android.AlipayGphone"
         const val PREFS_GROUP = "nfc"
         const val RELAY_CACHE_MS = 30_000L
+        const val CONTEXT_HOOK_INSTALLED = 1
+        const val PRIMARY_HOOK_INSTALLED = 1 shl 1
+        const val FALLBACK_SCOPE_HOOK_INSTALLED = 1 shl 2
+        const val FALLBACK_AAR_HOOK_INSTALLED = 1 shl 3
+        const val FALLBACK_ACTIVE = 1 shl 4
+
+        fun hasFallbackHook(installed: Int): Boolean =
+            installed and FALLBACK_SCOPE_HOOK_INSTALLED != 0 &&
+                installed and FALLBACK_AAR_HOOK_INSTALLED != 0
+
+        fun isReady(installed: Int): Boolean =
+            installed and CONTEXT_HOOK_INSTALLED != 0 &&
+                (installed and PRIMARY_HOOK_INSTALLED != 0 ||
+                    installed and FALLBACK_ACTIVE != 0 && hasFallbackHook(installed))
+
+        fun missingStages(installed: Int): String = buildList {
+            if (installed and CONTEXT_HOOK_INSTALLED == 0) add("context")
+            if (installed and PRIMARY_HOOK_INSTALLED == 0 &&
+                installed and FALLBACK_SCOPE_HOOK_INSTALLED == 0
+            ) add("primary_or_fallback_scope")
+            if (installed and FALLBACK_SCOPE_HOOK_INSTALLED != 0 &&
+                installed and FALLBACK_AAR_HOOK_INSTALLED == 0
+            ) add("fallback_aar")
+        }.joinToString(",").ifBlank { "none" }
     }
 }
