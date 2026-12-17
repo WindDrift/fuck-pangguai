@@ -70,7 +70,7 @@ android {
         minSdk = 31
         targetSdk = 37
         versionCode = 51
-        versionName = "2.6.1-4a41ec6"
+        versionName = "2.6.1-237db3e"
 
         buildConfigField("String", "QIEKJ_APP_SECRET", buildConfigString(qiekjAppSecret))
         buildConfigField("String", "QIEKJ_LOCATION_SECRET", buildConfigString(qiekjLocationSecret))
