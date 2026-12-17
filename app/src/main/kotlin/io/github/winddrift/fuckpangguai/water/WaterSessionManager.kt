@@ -127,11 +127,17 @@ class WaterSessionManager(
 
     fun start(unlocked: UnlockSession) {
         scope.launch {
-            val session = unlocked.toWaterSession(accountStore.activeLocalId().orEmpty()).copy(
-                startedElapsedRealtime = SystemClock.elapsedRealtime(),
-                bootCount = currentBootCount(),
-            )
-            timeoutLock.withLock { store.save(session) }
+            recovery.join()
+            val session = timeoutLock.withLock {
+                val current = store.session.value
+                if (current != null && current.phase in SessionPhase.ACTIVE) return@withLock null
+                val created = unlocked.toWaterSession(accountStore.activeLocalId().orEmpty()).copy(
+                    startedElapsedRealtime = SystemClock.elapsedRealtime(),
+                    bootCount = currentBootCount(),
+                )
+                store.save(created)
+                created
+            } ?: return@launch
             diagnostics.event(
                 DiagLevel.Info,
                 DiagFlow.Water,

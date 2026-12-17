@@ -95,8 +95,9 @@ internal class WaterSessionRunner(
                 // 两分钟只切换设备等待流程，不能取消已经开始的结算请求。
                 val ready = withTimeoutOrNull(remaining(AUTO_SETTLE_MS)) { waitForDeviceEnd() }
                 when {
-                    ready == true -> settle()
                     session.phase == SessionPhase.SETTLING -> awaitBill()
+                    ready == true && session.phase != SessionPhase.PAID -> settle()
+                    ready == true -> Unit
                     ready == null -> autoSettle()
                 }
             }
@@ -156,7 +157,7 @@ internal class WaterSessionRunner(
                 continue
             }
             if (acceptSync(sync)) return true
-            if (session.phase == SessionPhase.FAULT) return false
+            if (session.phase == SessionPhase.SETTLING || session.phase == SessionPhase.FAULT) return false
             untilManualEnd(allowManualEnd) { delay(1_500) }
         }
     }
@@ -234,7 +235,13 @@ internal class WaterSessionRunner(
         if (firstWater) event(DiagLevel.Info, "water_confirmed")
         if (firstEnd) event(if (fault) DiagLevel.Error else DiagLevel.Info, if (fault) "device_fault" else "device_end")
 
-        // 设备结束信号可能不带账单数据，不能拿上一次轮询的用量或标识补一笔扣款。
+        // 设备终态可能先于用量同步到达；先核对原订单，避免旧用量触发重复结算。
+        if (firstEnd && !fault && !(usableAmount && (amount == 0.0 || identify.isNotBlank()))) {
+            val bill = reconcileBill(checkRecent = true).bill
+            if (acceptPaidBill(bill)) return true
+            if (bill != null) beginSettlement(session.copy(payOrderNo = bill.orderNo, payOrderId = bill.id))
+        }
+
         return ended && usableAmount && (amount == 0.0 || identify.isNotBlank())
     }
 
