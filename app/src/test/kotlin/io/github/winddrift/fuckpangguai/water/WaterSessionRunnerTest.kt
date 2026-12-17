@@ -125,7 +125,7 @@ class WaterSessionRunnerTest {
     }
 
     @Test
-    fun `device terminal without usage waits on the existing unpaid unlock bill`() = runTest {
+    fun `device terminal without usage does not treat an unpaid unlock bill as settlement`() = runTest {
         val water = FakeWater().apply { readDevice = { WaterSync(status = 5) } }
         val initial = session(deviceCanEnd = false)
         val outcome = runner(initial, water, bill = { key ->
@@ -134,7 +134,7 @@ class WaterSessionRunnerTest {
 
         assertTrue(outcome.releaseAfterTimeout)
         assertEquals(SessionPhase.PAY_UNKNOWN, outcome.phase)
-        assertEquals(initial.orderNo, outcome.payOrderNo)
+        assertTrue(outcome.payOrderNo.isBlank())
         assertFalse(water.calls.any { it == "end" || it == "create" })
     }
 
